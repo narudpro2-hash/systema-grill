@@ -907,6 +907,90 @@ a:focus-visible, button:focus-visible {
   }
 }
 
+/* Carrinho e pedido pela mesa */
+.carrinho-pilula {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 120;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100% - 6rem);
+  padding: 0.7rem 1.05rem;
+  border: 0;
+  border-radius: 999px;
+  background: #141110;
+  color: #f7f2ea;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+#carrinhoResumo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.pedido-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.55);
+}
+.pedido-caixa {
+  width: min(480px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 1.1rem 1rem;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #1c1813;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.pedido-topo { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.pedido-topo h2 { font-size: 1.15rem; }
+.pedido-fechar { border: 0; background: transparent; font-size: 1.1rem; cursor: pointer; color: inherit; }
+.pedido-mesa { color: #6f655a; font-size: 0.9rem; margin: 0.2rem 0 0.7rem; }
+.pedido-itens { display: grid; gap: 0.5rem; margin-bottom: 0.6rem; }
+.pedido-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid rgba(28, 24, 19, 0.12);
+  border-radius: 10px;
+}
+.pedido-item-nome { flex: 1; min-width: 0; font-size: 0.92rem; font-weight: 600; }
+.pedido-item-nome small { display: block; color: #6f655a; font-weight: 400; font-size: 0.75rem; }
+.pedido-qtd { display: inline-flex; align-items: center; gap: 0.3rem; }
+.pedido-qtd button {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid rgba(28, 24, 19, 0.2);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-weight: 700;
+}
+.pedido-total { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0; }
+.pedido-total strong { font-size: 1.15rem; }
+
+.menu-item-add {
+  align-self: flex-start;
+  margin-top: 0.45rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid #c8a24a;
+  background: transparent;
+  color: #9c7a25;
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.menu-item-add:hover { background: rgba(200, 162, 74, 0.15); }
+
 /* Avaliação por mesa (formulário aberto pelo QR Code) */
 .section-avaliacao { background: var(--cream, #faf7f1); }
 .avaliacao-mesa { margin-top: 0.4rem; font-weight: 600; }

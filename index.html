@@ -213,6 +213,29 @@
     </svg>
   </a>
 
+  <!-- ===== Pedido pela mesa (aparece quando o cliente vem pelo QR Code) ===== -->
+  <button class="carrinho-pilula hidden" id="carrinhoPilula" type="button">
+    <span aria-hidden="true">🛒</span>
+    <span id="carrinhoResumo">0 itens</span>
+  </button>
+
+  <div class="pedido-fundo hidden" id="pedidoFundo">
+    <div class="pedido-caixa" role="dialog" aria-modal="true" aria-labelledby="pedidoTitulo">
+      <div class="pedido-topo">
+        <h2 id="pedidoTitulo">Seu pedido</h2>
+        <button class="pedido-fechar" id="pedidoFechar" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <p class="pedido-mesa" id="pedidoMesa"></p>
+      <div class="pedido-itens" id="pedidoItens"></div>
+      <label class="avaliacao-campo">Observação <small>(opcional)</small>
+        <textarea id="pedidoObservacao" rows="2" maxlength="300" placeholder="Ex.: sem cebola, ponto da carne..."></textarea>
+      </label>
+      <div class="pedido-total"><span>Total</span><strong id="pedidoTotal">R$ 0,00</strong></div>
+      <button class="btn" id="pedidoEnviar" type="button">Enviar pedido</button>
+      <p class="avaliacao-status" id="pedidoStatus" role="status"></p>
+    </div>
+  </div>
+
   <script src="supabase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="cardapio-data.js"></script>

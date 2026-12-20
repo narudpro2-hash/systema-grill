@@ -618,6 +618,29 @@
     }
     body.painel-claro .qr-card { background: var(--surface-2); }
 
+    /* Pedidos e cozinha */
+    .pedidos-lista { display: grid; gap: 0.8rem; }
+    .pedido-card {
+      padding: 0.9rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--bg);
+    }
+    .pedido-card-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin-bottom: 0.5rem; }
+    .pedido-card-titulo { font-weight: 700; font-size: 0.98rem; }
+    .pedido-card-hora { color: var(--muted); font-size: 0.78rem; }
+    .pedido-card-topo .status { margin-left: auto; }
+    .pedido-card-itens { margin: 0.2rem 0 0.5rem; padding-left: 1.1rem; color: var(--text); font-size: 0.9rem; }
+    .pedido-card-itens li { margin-bottom: 0.15rem; }
+    .pedido-card-obs { color: var(--muted); font-size: 0.82rem; font-style: italic; margin-bottom: 0.5rem; }
+    .pedido-card-rodape { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    .pedido-card-total { font-weight: 700; margin-right: auto; }
+    .pedido-card-acoes { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .pedido-card-acoes .btn-gold,
+    .pedido-card-acoes .btn-ghost,
+    .pedido-card-acoes .btn-perigo { padding: 0.4rem 0.7rem; font-size: 0.8rem; }
+    body.painel-claro .pedido-card { background: var(--surface-2); }
+
     .price-edit {
       display: inline-flex;
       align-items: center;
@@ -1205,6 +1228,49 @@
             </div>
             <p class="muted" id="qrcodesStatus">Abra esta tela para carregar os QR Codes.</p>
             <div class="qr-grade" id="qrGrade"></div>
+          </div>
+        </section>
+
+        <!-- Pedidos -->
+        <section id="section-pedidos" class="hidden">
+          <h1>Pedidos</h1>
+          <p class="lead">Pedidos enviados pelas mesas. Aceite, prepare e entregue.</p>
+
+          <div class="cards" id="pedidosCards"></div>
+
+          <div class="panel">
+            <div class="master-topo">
+              <h2>Fila de pedidos</h2>
+              <div class="acoes-linha">
+                <select id="filtroStatusPedido" aria-label="Filtrar por situação">
+                  <option value="abertos">Abertos (novo, preparo, pronto)</option>
+                  <option value="todos">Todos</option>
+                  <option value="novo">Novo</option>
+                  <option value="em_preparo">Em preparo</option>
+                  <option value="pronto">Pronto</option>
+                  <option value="entregue">Entregue</option>
+                  <option value="cancelado">Cancelado</option>
+                </select>
+                <button class="btn-ghost" id="recarregarPedidosBtn" type="button">↻ Atualizar</button>
+              </div>
+            </div>
+            <p class="muted" id="pedidosStatus">Abra esta tela para carregar os pedidos.</p>
+            <div class="pedidos-lista" id="pedidosLista"></div>
+          </div>
+        </section>
+
+        <!-- Cozinha -->
+        <section id="section-cozinha" class="hidden">
+          <h1>Cozinha</h1>
+          <p class="lead">Só o que precisa ser preparado: pedidos novos e em preparo.</p>
+
+          <div class="panel">
+            <div class="master-topo">
+              <h2>Fila de preparo</h2>
+              <button class="btn-ghost" id="recarregarCozinhaBtn" type="button">↻ Atualizar</button>
+            </div>
+            <p class="muted" id="cozinhaStatus">Abra esta tela para carregar a fila.</p>
+            <div class="pedidos-lista" id="cozinhaLista"></div>
           </div>
         </section>
 
@@ -2265,6 +2331,195 @@
         setTimeout(function () { janela.print(); }, 600);
       });
     }
+
+    // ---------- Pedidos e Cozinha ----------
+    var sectionPedidos = document.getElementById("section-pedidos");
+    var sectionCozinha = document.getElementById("section-cozinha");
+    var pedidosLista = document.getElementById("pedidosLista");
+    var cozinhaLista = document.getElementById("cozinhaLista");
+    var pedidosStatus = document.getElementById("pedidosStatus");
+    var cozinhaStatus = document.getElementById("cozinhaStatus");
+    var pedidosCards = document.getElementById("pedidosCards");
+    var filtroStatusPedido = document.getElementById("filtroStatusPedido");
+    var recarregarPedidosBtn = document.getElementById("recarregarPedidosBtn");
+    var recarregarCozinhaBtn = document.getElementById("recarregarCozinhaBtn");
+
+    var STATUS_PEDIDO = {
+      novo: { rotulo: "Novo", classe: "status-new" },
+      em_preparo: { rotulo: "Em preparo", classe: "status-prep" },
+      pronto: { rotulo: "Pronto", classe: "status-ready" },
+      entregue: { rotulo: "Entregue", classe: "status-wait" },
+      cancelado: { rotulo: "Cancelado", classe: "status-new" }
+    };
+
+    async function mudarStatusPedido(pedidoId, novoStatus) {
+      var atualizado = await supabaseClient.from("orders").update({ status: novoStatus }).eq("id", pedidoId);
+      if (atualizado.error) {
+        if (pedidosStatus) pedidosStatus.textContent = "Erro: " + atualizado.error.message;
+        if (cozinhaStatus) cozinhaStatus.textContent = "Erro: " + atualizado.error.message;
+        return;
+      }
+      if (novoStatus === "entregue" || novoStatus === "cancelado") {
+        registrarAuditoria("pedido." + novoStatus, { pedido: pedidoId });
+      }
+      carregarPedidos("pedidos");
+      carregarPedidos("cozinha");
+    }
+
+    function criarBotaoPedido(rotulo, classe, aoClicar) {
+      var botao = document.createElement("button");
+      botao.type = "button";
+      botao.className = classe;
+      botao.textContent = rotulo;
+      botao.addEventListener("click", aoClicar);
+      return botao;
+    }
+
+    async function carregarPedidos(destino) {
+      var ehCozinha = destino === "cozinha";
+      var lista = ehCozinha ? cozinhaLista : pedidosLista;
+      var areaStatus = ehCozinha ? cozinhaStatus : pedidosStatus;
+      if (!lista || !areaStatus) return;
+      if (!bancoConectado || !supabaseClient) {
+        areaStatus.textContent = "Conecte o banco de dados para ver os pedidos.";
+        return;
+      }
+      if (!(await resolverRestauranteDoUsuario())) {
+        areaStatus.textContent = "Nenhum restaurante encontrado para este usuário.";
+        return;
+      }
+      if (!ehCozinha) await garantirSlugDoRestaurante();
+
+      areaStatus.textContent = "Carregando pedidos...";
+      var consulta = supabaseClient
+        .from("orders")
+        .select("id, status, total, observacao, created_at, table_id")
+        .eq("restaurant_id", restauranteAtualId)
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (ehCozinha) {
+        consulta = consulta.in("status", ["novo", "em_preparo"]);
+      } else {
+        var filtro = filtroStatusPedido ? filtroStatusPedido.value : "abertos";
+        if (filtro === "abertos") consulta = consulta.in("status", ["novo", "em_preparo", "pronto"]);
+        else if (filtro !== "todos") consulta = consulta.eq("status", filtro);
+      }
+
+      var resultado = await consulta;
+      if (resultado.error) {
+        areaStatus.textContent = "Erro ao carregar pedidos: " + resultado.error.message;
+        return;
+      }
+
+      var pedidos = resultado.data || [];
+      lista.textContent = "";
+
+      if (!pedidos.length) {
+        areaStatus.textContent = ehCozinha
+          ? "Nada na fila agora. Os pedidos novos aparecem aqui."
+          : "Nenhum pedido nessa situação.";
+        return;
+      }
+
+      var ids = pedidos.map(function (p) { return p.id; });
+      var itens = await supabaseClient
+        .from("order_items")
+        .select("order_id, nome, quantidade, preco_unitario, observacao")
+        .in("order_id", ids);
+      var itensPorPedido = {};
+      (itens.data || []).forEach(function (item) {
+        if (!itensPorPedido[item.order_id]) itensPorPedido[item.order_id] = [];
+        itensPorPedido[item.order_id].push(item);
+      });
+
+      var mesas = await supabaseClient.from("tables").select("id, numero").eq("restaurant_id", restauranteAtualId);
+      var mesasPorId = {};
+      (mesas.data || []).forEach(function (m) { mesasPorId[m.id] = m.numero; });
+
+      pedidos.forEach(function (pedido) {
+        var situacao = STATUS_PEDIDO[pedido.status] || { rotulo: pedido.status, classe: "" };
+        var card = document.createElement("div");
+        card.className = "pedido-card";
+
+        var topo = document.createElement("div");
+        topo.className = "pedido-card-topo";
+        var titulo = document.createElement("span");
+        titulo.className = "pedido-card-titulo";
+        titulo.textContent = "Mesa " + (pedido.table_id && mesasPorId[pedido.table_id] ? mesasPorId[pedido.table_id] : "—") + " · #" + pedido.id.slice(0, 4).toUpperCase();
+        var hora = document.createElement("span");
+        hora.className = "pedido-card-hora";
+        hora.textContent = formatarDataHora(pedido.created_at);
+        var selo = document.createElement("span");
+        selo.className = "status " + situacao.classe;
+        selo.textContent = situacao.rotulo;
+        topo.appendChild(titulo);
+        topo.appendChild(hora);
+        topo.appendChild(selo);
+        card.appendChild(topo);
+
+        var listaItens = document.createElement("ul");
+        listaItens.className = "pedido-card-itens";
+        (itensPorPedido[pedido.id] || []).forEach(function (item) {
+          var li = document.createElement("li");
+          li.textContent = item.quantidade + "× " + item.nome +
+            (Number(item.preco_unitario) ? " · " + Number(item.preco_unitario * item.quantidade).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "") +
+            (item.observacao ? " (" + item.observacao + ")" : "");
+          listaItens.appendChild(li);
+        });
+        card.appendChild(listaItens);
+
+        if (pedido.observacao) {
+          var obs = document.createElement("p");
+          obs.className = "pedido-card-obs";
+          obs.textContent = "Observação: " + pedido.observacao;
+          card.appendChild(obs);
+        }
+
+        var rodape = document.createElement("div");
+        rodape.className = "pedido-card-rodape";
+        var total = document.createElement("span");
+        total.className = "pedido-card-total";
+        total.textContent = Number(pedido.total).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        rodape.appendChild(total);
+
+        var acoes = document.createElement("div");
+        acoes.className = "pedido-card-acoes";
+        if (pedido.status === "novo") {
+          acoes.appendChild(criarBotaoPedido("✅ Aceitar e preparar", "btn-gold", function () { mudarStatusPedido(pedido.id, "em_preparo"); }));
+        } else if (pedido.status === "em_preparo") {
+          acoes.appendChild(criarBotaoPedido("🍳 Marcar pronto", "btn-gold", function () { mudarStatusPedido(pedido.id, "pronto"); }));
+        } else if (pedido.status === "pronto") {
+          acoes.appendChild(criarBotaoPedido("🔔 Entregue", "btn-gold", function () { mudarStatusPedido(pedido.id, "entregue"); }));
+        }
+        if (pedido.status !== "entregue" && pedido.status !== "cancelado") {
+          acoes.appendChild(criarBotaoPedido("Cancelar", "btn-perigo", function () { mudarStatusPedido(pedido.id, "cancelado"); }));
+        }
+        rodape.appendChild(acoes);
+        card.appendChild(rodape);
+
+        lista.appendChild(card);
+      });
+
+      areaStatus.textContent = pedidos.length + " pedido(s).";
+
+      if (!ehCozinha && pedidosCards) {
+        var contagem = { novo: 0, em_preparo: 0, pronto: 0 };
+        var somaAbertos = 0;
+        pedidos.forEach(function (p) {
+          if (contagem[p.status] !== undefined) { contagem[p.status]++; somaAbertos += Number(p.total) || 0; }
+        });
+        pedidosCards.textContent = "";
+        pedidosCards.appendChild(criarCardMetrica("Novos", String(contagem.novo), "Aguardando aceite"));
+        pedidosCards.appendChild(criarCardMetrica("Em preparo", String(contagem.em_preparo), "Na cozinha"));
+        pedidosCards.appendChild(criarCardMetrica("Prontos", String(contagem.pronto), "Para entregar"));
+        pedidosCards.appendChild(criarCardMetrica("Total em aberto", somaAbertos.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }), "Somando os abertos"));
+      }
+    }
+
+    if (recarregarPedidosBtn) recarregarPedidosBtn.addEventListener("click", function () { carregarPedidos("pedidos"); });
+    if (recarregarCozinhaBtn) recarregarCozinhaBtn.addEventListener("click", function () { carregarPedidos("cozinha"); });
+    if (filtroStatusPedido) filtroStatusPedido.addEventListener("change", function () { carregarPedidos("pedidos"); });
 
     // ---------- Área de acesso (papéis) ----------
     var areaChip = document.getElementById("areaChip");
@@ -4409,7 +4664,7 @@
         sidebar.classList.remove("open");
 
         var chave = botao.getAttribute("data-section");
-        [sectionDashboard, sectionProdutos, sectionModulo, sectionSeguranca, sectionPersonalizacao, sectionMaster, sectionMesas, sectionAvaliacoes, sectionQrCodes].forEach(function (secao) {
+        [sectionDashboard, sectionProdutos, sectionModulo, sectionSeguranca, sectionPersonalizacao, sectionMaster, sectionMesas, sectionAvaliacoes, sectionQrCodes, sectionPedidos, sectionCozinha].forEach(function (secao) {
           if (secao) secao.classList.add("hidden");
         });
 
@@ -4457,6 +4712,18 @@
         if (chave === "qrcodes" && sectionQrCodes) {
           sectionQrCodes.classList.remove("hidden");
           carregarQrCodes();
+          return;
+        }
+
+        if (chave === "pedidos" && sectionPedidos) {
+          sectionPedidos.classList.remove("hidden");
+          carregarPedidos("pedidos");
+          return;
+        }
+
+        if (chave === "cozinha" && sectionCozinha) {
+          sectionCozinha.classList.remove("hidden");
+          carregarPedidos("cozinha");
           return;
         }
 

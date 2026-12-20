@@ -47,6 +47,7 @@ if (menuToggle && navLinks) {
 // ---------- 2) Cardápio ----------
 const menuContainer = document.getElementById("menuContainer");
 const filtersContainer = document.getElementById("filters");
+let filtroCardapioAtual = "todos";
 
 function formatarPreco(valor) {
   const numero = Number(valor === null || valor === undefined || valor === "" ? 0 : valor);
@@ -102,6 +103,16 @@ function criarCategoria(dados) {
       artigo.appendChild(descricao);
     }
 
+    if (item.id && mesaDaAvaliacaoId) {
+      const adicionar = document.createElement("button");
+      adicionar.type = "button";
+      adicionar.className = "menu-item-add";
+      adicionar.textContent = "+ Adicionar";
+      adicionar.setAttribute("aria-label", "Adicionar " + item.nome + " ao pedido");
+      adicionar.addEventListener("click", () => adicionarAoCarrinho(item));
+      artigo.appendChild(adicionar);
+    }
+
     grade.appendChild(artigo);
   });
 
@@ -111,6 +122,7 @@ function criarCategoria(dados) {
 
 function renderizarCardapio(filtro) {
   if (!menuContainer || !window.CARDAPIO) return;
+  filtroCardapioAtual = filtro;
   menuContainer.textContent = "";
 
   let itensMostrados = 0;
@@ -314,6 +326,7 @@ function mostrarMesaNaPagina() {
 
 // ---------- Avaliação por mesa (QR Code) ----------
 let mesaDaAvaliacaoId = null;
+let mesaDaAvaliacaoNumero = null;
 const notasAvaliacao = { prato: 0, atendimento: 0, garcom: 0 };
 
 function sessaoDaAvaliacao() {
@@ -343,9 +356,14 @@ async function prepararAvaliacao(rest) {
   if (!table) return;
 
   mesaDaAvaliacaoId = table.id;
+  mesaDaAvaliacaoNumero = table.numero;
   const identificacao = document.getElementById("avaliacaoMesa");
   if (identificacao) identificacao.textContent = "Mesa " + table.numero + " · sua opinião ajuda o restaurante a melhorar.";
   secao.classList.remove("hidden");
+
+  // Redesenha o cardápio para os itens ganharem o botão "+ Adicionar"
+  const nomesDoFiltro = ["todos"].concat((window.CARDAPIO || []).map((categoria) => categoria.categoria));
+  renderizarCardapio(nomesDoFiltro.indexOf(filtroCardapioAtual) >= 0 ? filtroCardapioAtual : "todos");
 
   document.querySelectorAll("#avaliacao .estrelas").forEach((grupo) => {
     const tipo = grupo.getAttribute("data-nota");
@@ -658,6 +676,169 @@ function aplicarIdentidade(rest) {
   if (modulos.cardapio === false) esconderElemento(document.getElementById("cardapio"));
 }
 
+// ---------- Pedido pela mesa (carrinho) ----------
+let carrinho = {};
+let produtosPedido = {};
+
+function precoNumero(valor) {
+  const n = Number(String(valor === null || valor === undefined ? "" : valor).replace(/[^\d,.-]/g, "").replace(",", "."));
+  return isNaN(n) ? 0 : n;
+}
+
+function itensDoCarrinho() {
+  return Object.values(carrinho);
+}
+
+function totalDoCarrinho() {
+  return itensDoCarrinho().reduce((soma, item) => soma + item.preco * item.quantidade, 0);
+}
+
+function adicionarAoCarrinho(item) {
+  if (!item || !item.id || !mesaDaAvaliacaoId) return;
+  if (carrinho[item.id]) {
+    carrinho[item.id].quantidade++;
+  } else {
+    carrinho[item.id] = { id: item.id, nome: item.nome, preco: precoNumero(item.preco), quantidade: 1 };
+  }
+  atualizarCarrinho();
+}
+
+function mudarQuantidade(id, delta) {
+  const item = carrinho[id];
+  if (!item) return;
+  item.quantidade += delta;
+  if (item.quantidade <= 0) delete carrinho[id];
+  atualizarCarrinho();
+}
+
+function desenharItensDoPedido() {
+  const caixa = document.getElementById("pedidoItens");
+  if (!caixa) return;
+  caixa.textContent = "";
+
+  itensDoCarrinho().forEach((item) => {
+    const linha = document.createElement("div");
+    linha.className = "pedido-item";
+
+    const nome = document.createElement("div");
+    nome.className = "pedido-item-nome";
+    nome.textContent = item.nome;
+    const detalhe = document.createElement("small");
+    detalhe.textContent = formatarPreco(item.preco) + " cada";
+    nome.appendChild(detalhe);
+
+    const qtd = document.createElement("div");
+    qtd.className = "pedido-qtd";
+    const menos = document.createElement("button");
+    menos.type = "button";
+    menos.textContent = "−";
+    menos.setAttribute("aria-label", "Tirar um " + item.nome);
+    menos.addEventListener("click", () => mudarQuantidade(item.id, -1));
+    const valor = document.createElement("span");
+    valor.textContent = String(item.quantidade);
+    const mais = document.createElement("button");
+    mais.type = "button";
+    mais.textContent = "+";
+    mais.setAttribute("aria-label", "Adicionar um " + item.nome);
+    mais.addEventListener("click", () => mudarQuantidade(item.id, 1));
+    qtd.appendChild(menos);
+    qtd.appendChild(valor);
+    qtd.appendChild(mais);
+
+    linha.appendChild(nome);
+    linha.appendChild(qtd);
+    caixa.appendChild(linha);
+  });
+
+  if (!itensDoCarrinho().length) {
+    const vazio = document.createElement("p");
+    vazio.textContent = "O carrinho está vazio. Toque em “+ Adicionar” nos itens do cardápio.";
+    caixa.appendChild(vazio);
+  }
+}
+
+function atualizarCarrinho() {
+  const pilula = document.getElementById("carrinhoPilula");
+  const resumo = document.getElementById("carrinhoResumo");
+  const totalElemento = document.getElementById("pedidoTotal");
+  const itens = itensDoCarrinho();
+  const quantidade = itens.reduce((soma, item) => soma + item.quantidade, 0);
+
+  if (resumo) {
+    resumo.textContent = quantidade
+      ? quantidade + (quantidade === 1 ? " item · " : " itens · ") + formatarPreco(totalDoCarrinho())
+      : "0 itens";
+  }
+  if (pilula) pilula.classList.toggle("hidden", !quantidade || !mesaDaAvaliacaoId);
+  if (totalElemento) totalElemento.textContent = formatarPreco(totalDoCarrinho());
+  desenharItensDoPedido();
+}
+
+function abrirPedido() {
+  const fundo = document.getElementById("pedidoFundo");
+  if (!fundo) return;
+  const mesa = document.getElementById("pedidoMesa");
+  if (mesa) mesa.textContent = "Mesa " + (mesaDaAvaliacaoNumero || "");
+  const status = document.getElementById("pedidoStatus");
+  if (status) {
+    status.textContent = "";
+    status.className = "avaliacao-status";
+  }
+  const enviar = document.getElementById("pedidoEnviar");
+  if (enviar) enviar.disabled = false;
+  atualizarCarrinho();
+  fundo.classList.remove("hidden");
+}
+
+function fecharPedido() {
+  const fundo = document.getElementById("pedidoFundo");
+  if (fundo) fundo.classList.add("hidden");
+}
+
+async function enviarPedido() {
+  const itens = itensDoCarrinho();
+  const status = document.getElementById("pedidoStatus");
+  const botao = document.getElementById("pedidoEnviar");
+  const observacao = document.getElementById("pedidoObservacao");
+  if (!itens.length || !mesaDaAvaliacaoId || !clientePublico || !status || !botao) return;
+
+  botao.disabled = true;
+  status.className = "avaliacao-status";
+  status.textContent = "Enviando pedido...";
+
+  const resposta = await clientePublico.rpc("criar_pedido", {
+    p_table_id: mesaDaAvaliacaoId,
+    p_itens: itens.map((item) => ({ product_id: item.id, quantidade: item.quantidade })),
+    p_observacao: observacao ? (observacao.value || "").trim() || null : null
+  });
+
+  if (resposta.error) {
+    botao.disabled = false;
+    status.textContent = resposta.error.message || "Não foi possível enviar o pedido.";
+    status.classList.add("erro");
+    return;
+  }
+
+  carrinho = {};
+  atualizarCarrinho();
+  if (observacao) observacao.value = "";
+  status.textContent = "Pedido enviado para a cozinha! Anote o número: " + String(resposta.data || "").slice(0, 8).toUpperCase();
+  status.classList.add("ok");
+}
+
+const carrinhoPilulaEl = document.getElementById("carrinhoPilula");
+if (carrinhoPilulaEl) carrinhoPilulaEl.addEventListener("click", abrirPedido);
+const pedidoFecharEl = document.getElementById("pedidoFechar");
+if (pedidoFecharEl) pedidoFecharEl.addEventListener("click", fecharPedido);
+const pedidoFundoEl = document.getElementById("pedidoFundo");
+if (pedidoFundoEl) {
+  pedidoFundoEl.addEventListener("click", (event) => {
+    if (event.target === pedidoFundoEl) fecharPedido();
+  });
+}
+const pedidoEnviarEl = document.getElementById("pedidoEnviar");
+if (pedidoEnviarEl) pedidoEnviarEl.addEventListener("click", enviarPedido);
+
 async function carregarPaginaDoBanco() {
   if (!clientePublico) return;
 
@@ -703,7 +884,7 @@ async function carregarPaginaDoBanco() {
         categoria: cat.nome,
         itens: (produtos.data || [])
           .filter((p) => p.categoria_id === cat.id)
-          .map((p) => ({ nome: p.nome, desc: p.descricao || "", preco: p.preco, img: p.imagem_url || "" }))
+          .map((p) => ({ id: p.id, nome: p.nome, desc: p.descricao || "", preco: p.preco, img: p.imagem_url || "" }))
       }))
       .filter((cat) => cat.itens.length);
 
