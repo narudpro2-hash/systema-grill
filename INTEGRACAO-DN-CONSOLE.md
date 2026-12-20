@@ -6,6 +6,10 @@ Atualizado em 20/12/2026.
 ## 1. O que é este produto
 
 **Narud Menu** é o cardápio digital e sistema de operação para restaurantes da DN System.
+É **um único produto**: o **site público** do restaurante + o **painel administrativo** da equipe
+do restaurante, fornecidos juntos ao cliente. Quem **administra os clientes** (contratar, ativar,
+suspender, configurar, dar suporte) é o **DN Console**, a plataforma-mãe da DN System.
+
 É multi-cliente: cada restaurante é uma linha em `public.restaurants` e todos os dados
 (cardápio, mesas, pedidos, reservas, clientes, equipe, configuração da página) apontam para ele
 por `restaurant_id`.
