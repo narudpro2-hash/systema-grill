@@ -176,6 +176,33 @@
     </div>
   </section>
 
+  <!-- ===== Novidades e promoções ===== -->
+  <section class="section section-novidades" id="novidades">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Fique por dentro</p>
+        <h2>Receba <span class="text-fire">novidades</span></h2>
+      </div>
+
+      <form class="avaliacao-form" id="novidadesForm" novalidate>
+        <div class="reserva-grade">
+          <label class="avaliacao-campo">Nome
+            <input id="novidadesNome" type="text" maxlength="120" required placeholder="Seu nome" />
+          </label>
+          <label class="avaliacao-campo">WhatsApp
+            <input id="novidadesWhatsapp" type="tel" placeholder="(00) 00000-0000" />
+          </label>
+        </div>
+        <label class="consentimento">
+          <input id="novidadesAceita" type="checkbox" />
+          <span>Quero receber promoções e novidades pelo WhatsApp.</span>
+        </label>
+        <button class="btn" id="novidadesEnviar" type="submit">Quero receber</button>
+        <p class="avaliacao-status" id="novidadesStatus" role="status"></p>
+      </form>
+    </div>
+  </section>
+
   <!-- ===== Avaliação (só aparece quando o cliente chega pelo QR Code de uma mesa) ===== -->
   <section class="section section-avaliacao hidden" id="avaliacao">
     <div class="container">

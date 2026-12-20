@@ -1010,6 +1010,16 @@ a:focus-visible, button:focus-visible {
 }
 .avaliacao-campo input:focus-visible,
 .avaliacao-campo textarea:focus-visible { outline: 2px solid #c8a24a; outline-offset: 1px; }
+.consentimento {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.6rem 0 0.9rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.consentimento input { margin-top: 0.2rem; }
+
 @media (max-width: 560px) {
   .reserva-grade { grid-template-columns: 1fr; }
 }

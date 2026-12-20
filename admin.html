@@ -1259,6 +1259,33 @@
           </div>
         </section>
 
+        <!-- Clientes do restaurante -->
+        <section id="section-clientes" class="hidden">
+          <h1>Clientes</h1>
+          <p class="lead">Contatos que se cadastraram pelo site.</p>
+
+          <div class="cards" id="clientesCards"></div>
+
+          <div class="panel">
+            <div class="master-topo">
+              <h2>Lista de clientes</h2>
+              <div class="acoes-linha">
+                <input id="buscaClientes" type="search" placeholder="Buscar por nome, WhatsApp ou e-mail..." aria-label="Buscar cliente" />
+                <button class="btn-ghost" id="recarregarClientesBtn" type="button">↻ Atualizar</button>
+              </div>
+            </div>
+            <p class="muted" id="clientesStatus">Abra esta tela para carregar os clientes.</p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Cliente</th><th>Contato</th><th>Novidades</th><th>Cadastro</th><th>Ações</th></tr>
+                </thead>
+                <tbody id="clientesTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <!-- Reservas -->
         <section id="section-reservas" class="hidden">
           <h1>Reservas</h1>
@@ -1782,6 +1809,41 @@
         <button class="btn-gold" id="qrImprimir" type="button">🖨️ Imprimir</button>
         <button class="btn-ghost" id="qrAbrirLink" type="button">Abrir link ↗</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Editar cliente do restaurante -->
+  <div class="calc-fundo hidden" id="clienteModal">
+    <div class="calc-caixa modal-largo" role="dialog" aria-modal="true" aria-labelledby="clienteModalTitulo">
+      <div class="calc-topo">
+        <h2 id="clienteModalTitulo">Editar cliente</h2>
+        <button class="btn-ghost" id="clienteModalFechar" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <form id="clienteForm" class="form-grid" novalidate>
+        <input type="hidden" id="clienteEditId" />
+        <label class="field">Nome
+          <input id="clienteNome" type="text" required />
+        </label>
+        <label class="field">WhatsApp
+          <input id="clienteWhatsapp" type="tel" />
+        </label>
+        <label class="field">E-mail
+          <input id="clienteEmail" type="email" />
+        </label>
+        <label class="field">Recebe novidades?
+          <select id="clienteAceita">
+            <option value="1">Sim</option>
+            <option value="0">Não</option>
+          </select>
+        </label>
+        <label class="field field-wide">Observação
+          <input id="clienteObs" type="text" />
+        </label>
+        <p class="login-error field-wide" id="clienteErro" role="alert"></p>
+        <div class="toolbar field-wide" style="margin-bottom:0">
+          <button class="btn-gold" type="submit">Salvar alterações</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -2570,6 +2632,172 @@
         setTimeout(function () { janela.print(); }, 600);
       });
     }
+
+    // ---------- Clientes do restaurante ----------
+    var sectionClientes = document.getElementById("section-clientes");
+    var clientesTbody = document.getElementById("clientesTbody");
+    var clientesStatus = document.getElementById("clientesStatus");
+    var clientesCards = document.getElementById("clientesCards");
+    var buscaClientes = document.getElementById("buscaClientes");
+    var recarregarClientesBtn = document.getElementById("recarregarClientesBtn");
+    var clienteModal = document.getElementById("clienteModal");
+    var clienteForm = document.getElementById("clienteForm");
+    var clienteErro = document.getElementById("clienteErro");
+    var clienteModalFechar = document.getElementById("clienteModalFechar");
+    var listaClientes = [];
+
+    function desenharClientes() {
+      if (!clientesTbody) return;
+      var termo = buscaClientes ? buscaClientes.value.trim().toLowerCase() : "";
+      var lista = listaClientes.filter(function (cliente) {
+        if (!termo) return true;
+        return [cliente.nome, cliente.whatsapp, cliente.email].join(" ").toLowerCase().indexOf(termo) >= 0;
+      });
+
+      clientesTbody.textContent = "";
+      if (!lista.length) {
+        var trVazio = document.createElement("tr");
+        var tdVazio = document.createElement("td");
+        tdVazio.colSpan = 5;
+        tdVazio.className = "celula-sub";
+        tdVazio.textContent = listaClientes.length ? "Nenhum cliente encontrado com essa busca." : "Nenhum cliente cadastrado ainda.";
+        trVazio.appendChild(tdVazio);
+        clientesTbody.appendChild(trVazio);
+      }
+
+      lista.forEach(function (cliente) {
+        var tr = document.createElement("tr");
+
+        var tdNome = document.createElement("td");
+        tdNome.className = "celula-principal";
+        tdNome.textContent = cliente.nome;
+        tr.appendChild(tdNome);
+
+        var tdContato = document.createElement("td");
+        tdContato.textContent = [cliente.whatsapp, cliente.email].filter(Boolean).join(" · ") || "—";
+        tr.appendChild(tdContato);
+
+        var tdNovidades = document.createElement("td");
+        var selo = document.createElement("span");
+        selo.className = "status " + (cliente.aceita_promocoes ? "status-ready" : "status-wait");
+        selo.textContent = cliente.aceita_promocoes ? "Aceita" : "Não";
+        tdNovidades.appendChild(selo);
+        tr.appendChild(tdNovidades);
+
+        var tdData = document.createElement("td");
+        tdData.textContent = formatarDataHora(cliente.created_at);
+        tr.appendChild(tdData);
+
+        var tdAcoes = document.createElement("td");
+        var acoes = document.createElement("div");
+        acoes.className = "acoes-linha";
+        acoes.appendChild(criarBotaoAcao("Editar", function () { abrirClienteModal(cliente); }));
+        acoes.appendChild(criarBotaoAcao("Excluir", function () { excluirCliente(cliente); }, true));
+        tdAcoes.appendChild(acoes);
+        tr.appendChild(tdAcoes);
+
+        clientesTbody.appendChild(tr);
+      });
+
+      if (clientesCards) {
+        var comNovidades = listaClientes.filter(function (c) { return c.aceita_promocoes; }).length;
+        var comWhats = listaClientes.filter(function (c) { return c.whatsapp; }).length;
+        clientesCards.textContent = "";
+        clientesCards.appendChild(criarCardMetrica("Clientes", String(listaClientes.length), "Cadastrados pelo site"));
+        clientesCards.appendChild(criarCardMetrica("Aceitam novidades", String(comNovidades), "Consentiram promoções"));
+        clientesCards.appendChild(criarCardMetrica("Com WhatsApp", String(comWhats), "Podem receber mensagem"));
+      }
+    }
+
+    async function carregarClientes() {
+      if (!sectionClientes || !clientesTbody || !clientesStatus) return;
+      if (!bancoConectado || !supabaseClient) {
+        clientesStatus.textContent = "Conecte o banco de dados para ver os clientes.";
+        return;
+      }
+      if (!(await resolverRestauranteDoUsuario())) {
+        clientesStatus.textContent = "Nenhum restaurante encontrado para este usuário.";
+        return;
+      }
+
+      clientesStatus.textContent = "Carregando clientes...";
+      var resultado = await supabaseClient
+        .from("clientes")
+        .select("id, nome, whatsapp, email, aceita_promocoes, observacao, created_at")
+        .eq("restaurant_id", restauranteAtualId)
+        .order("created_at", { ascending: false })
+        .limit(300);
+
+      if (resultado.error) {
+        clientesStatus.textContent = "Erro ao carregar: " + resultado.error.message;
+        return;
+      }
+
+      listaClientes = resultado.data || [];
+      clientesStatus.textContent = listaClientes.length + " cliente(s) cadastrado(s).";
+      desenharClientes();
+    }
+
+    function abrirClienteModal(cliente) {
+      if (!clienteModal) return;
+      document.getElementById("clienteEditId").value = cliente.id;
+      document.getElementById("clienteNome").value = cliente.nome || "";
+      document.getElementById("clienteWhatsapp").value = cliente.whatsapp || "";
+      document.getElementById("clienteEmail").value = cliente.email || "";
+      document.getElementById("clienteAceita").value = cliente.aceita_promocoes ? "1" : "0";
+      document.getElementById("clienteObs").value = cliente.observacao || "";
+      clienteErro.textContent = "";
+      clienteModal.classList.remove("hidden");
+    }
+
+    function fecharClienteModal() {
+      if (clienteModal) clienteModal.classList.add("hidden");
+    }
+
+    async function excluirCliente(cliente) {
+      if (!window.confirm("Excluir o cadastro de \"" + cliente.nome + "\"? Os dados de contato dele serão apagados (direito de exclusão).")) return;
+      var apagado = await supabaseClient.from("clientes").delete().eq("id", cliente.id);
+      if (apagado.error) {
+        clientesStatus.textContent = "Erro ao excluir: " + apagado.error.message;
+        return;
+      }
+      carregarClientes();
+    }
+
+    if (clienteForm) {
+      clienteForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        var id = document.getElementById("clienteEditId").value;
+        var nome = document.getElementById("clienteNome").value.trim();
+        if (!nome) {
+          clienteErro.textContent = "Informe o nome do cliente.";
+          return;
+        }
+        var dados = {
+          nome: nome,
+          whatsapp: document.getElementById("clienteWhatsapp").value.replace(/[^\d+]/g, "") || null,
+          email: document.getElementById("clienteEmail").value.trim() || null,
+          aceita_promocoes: document.getElementById("clienteAceita").value === "1",
+          observacao: document.getElementById("clienteObs").value.trim() || null
+        };
+        var atualizado = await supabaseClient.from("clientes").update(dados).eq("id", id);
+        if (atualizado.error) {
+          clienteErro.textContent = "Erro ao salvar: " + atualizado.error.message;
+          return;
+        }
+        fecharClienteModal();
+        carregarClientes();
+      });
+    }
+
+    if (clienteModalFechar) clienteModalFechar.addEventListener("click", fecharClienteModal);
+    if (clienteModal) {
+      clienteModal.addEventListener("click", function (event) {
+        if (event.target === clienteModal) fecharClienteModal();
+      });
+    }
+    if (recarregarClientesBtn) recarregarClientesBtn.addEventListener("click", carregarClientes);
+    if (buscaClientes) buscaClientes.addEventListener("input", desenharClientes);
 
     // ---------- Reservas ----------
     var sectionReservas = document.getElementById("section-reservas");
@@ -5477,7 +5705,7 @@
         sidebar.classList.remove("open");
 
         var chave = botao.getAttribute("data-section");
-        [sectionDashboard, sectionProdutos, sectionModulo, sectionSeguranca, sectionPersonalizacao, sectionMaster, sectionMesas, sectionAvaliacoes, sectionQrCodes, sectionPedidos, sectionCozinha, sectionPromocoes, sectionEquipe, sectionReservas].forEach(function (secao) {
+        [sectionDashboard, sectionProdutos, sectionModulo, sectionSeguranca, sectionPersonalizacao, sectionMaster, sectionMesas, sectionAvaliacoes, sectionQrCodes, sectionPedidos, sectionCozinha, sectionPromocoes, sectionEquipe, sectionReservas, sectionClientes].forEach(function (secao) {
           if (secao) secao.classList.add("hidden");
         });
 
@@ -5556,6 +5784,12 @@
         if (chave === "reservas" && sectionReservas) {
           sectionReservas.classList.remove("hidden");
           carregarReservas();
+          return;
+        }
+
+        if (chave === "clientes" && sectionClientes) {
+          sectionClientes.classList.remove("hidden");
+          carregarClientes();
           return;
         }
 

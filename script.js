@@ -920,6 +920,67 @@ function prepararReserva(rest) {
   });
 }
 
+// ---------- Cadastro de novidades ----------
+function prepararNovidades(rest) {
+  const form = document.getElementById("novidadesForm");
+  if (!form) return;
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const status = document.getElementById("novidadesStatus");
+    const enviar = document.getElementById("novidadesEnviar");
+    if (!status || !enviar) return;
+
+    status.className = "avaliacao-status";
+    const nome = document.getElementById("novidadesNome").value.trim();
+    const whatsapp = document.getElementById("novidadesWhatsapp").value.replace(/[^\d+]/g, "");
+    const aceita = document.getElementById("novidadesAceita").checked;
+
+    if (nome.length < 2) {
+      status.textContent = "Digite seu nome.";
+      status.classList.add("erro");
+      return;
+    }
+    if (whatsapp.replace(/\D/g, "").length < 10) {
+      status.textContent = "Digite seu WhatsApp com DDD.";
+      status.classList.add("erro");
+      return;
+    }
+    if (!aceita) {
+      status.textContent = "Marque a caixa para receber as novidades.";
+      status.classList.add("erro");
+      return;
+    }
+
+    enviar.disabled = true;
+    status.textContent = "Cadastrando...";
+
+    const resposta = await clientePublico.from("clientes").insert({
+      restaurant_id: rest.id,
+      nome: nome,
+      whatsapp: whatsapp,
+      aceita_promocoes: true
+    });
+
+    enviar.disabled = false;
+
+    if (resposta.error) {
+      if (resposta.error.code === "23505") {
+        status.textContent = "Esse WhatsApp já está cadastrado aqui. Obrigado!";
+        status.classList.add("ok");
+        return;
+      }
+      status.textContent = "Não foi possível cadastrar agora. Tente de novo em instantes.";
+      status.classList.add("erro");
+      return;
+    }
+
+    status.textContent = "Cadastro feito! Você vai receber as novidades. 💛";
+    status.classList.add("ok");
+    form.querySelectorAll("input, button").forEach((elemento) => { elemento.disabled = true; });
+  });
+}
+
 async function carregarPaginaDoBanco() {
   if (!clientePublico) return;
 
@@ -942,6 +1003,7 @@ async function carregarPaginaDoBanco() {
     mostrarMesaNaPagina();
     prepararAvaliacao(restaurante);
     prepararReserva(restaurante);
+    prepararNovidades(restaurante);
 
     const categorias = await clientePublico
       .from("categories")
