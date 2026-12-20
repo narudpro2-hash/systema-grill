@@ -1927,6 +1927,70 @@
       ).href;
     }
 
+    // Modelo padrão da placa de QR Code (fornecido pela DN System aos restaurantes).
+    // A arte definitiva da Narud Menu entra aqui quando estiver pronta.
+    var ESTILO_PLACA = "body{font-family:Segoe UI,Arial,sans-serif;padding:16px;margin:0;color:#141110}" +
+      " .grade{display:grid;grid-template-columns:1fr 1fr;gap:14px}" +
+      " .placa{border:2px dashed #b9ab93;border-radius:16px;padding:18px 14px;text-align:center;page-break-inside:avoid;background:#fff}" +
+      " .placa-marca{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:2px}" +
+      " .placa-marca img{width:24px;height:24px}" +
+      " .placa-marca strong{font-size:12px;letter-spacing:3px}" +
+      " .placa-rest{font-size:13px;font-weight:700;margin:2px 0 10px;color:#8a6b18;text-transform:uppercase;letter-spacing:1px}" +
+      " .placa h2{font-size:20px;margin:0 0 10px}" +
+      " .placa-qr{width:200px;height:200px}" +
+      " .placa-dica{font-size:12px;color:#555;margin:8px 0 4px}" +
+      " .placa small{font-size:9px;color:#8a8a8a;letter-spacing:1px;text-transform:uppercase}" +
+      " @media print{.grade{grid-template-columns:1fr 1fr}}";
+
+    function nomeDoRestauranteNaTela() {
+      var nome = marcaTopo ? marcaTopo.textContent.trim() : "";
+      return nome && !/^narud menu$/i.test(nome) ? nome : "";
+    }
+
+    function montarPlacaQr(doc, dados) {
+      var placa = doc.createElement("div");
+      placa.className = "placa";
+
+      var marca = doc.createElement("div");
+      marca.className = "placa-marca";
+      var logo = doc.createElement("img");
+      logo.src = new URL("imagens/favicon-narud.svg", window.location.href).href;
+      logo.alt = "";
+      var nomeMarca = doc.createElement("strong");
+      nomeMarca.textContent = "NARUD MENU";
+      marca.appendChild(logo);
+      marca.appendChild(nomeMarca);
+      placa.appendChild(marca);
+
+      if (dados.restaurante) {
+        var restaurante = doc.createElement("p");
+        restaurante.className = "placa-rest";
+        restaurante.textContent = dados.restaurante;
+        placa.appendChild(restaurante);
+      }
+
+      var titulo = doc.createElement("h2");
+      titulo.textContent = dados.titulo;
+      placa.appendChild(titulo);
+
+      var imagem = doc.createElement("img");
+      imagem.className = "placa-qr";
+      imagem.src = dados.imagem;
+      imagem.alt = "QR Code";
+      placa.appendChild(imagem);
+
+      var dica = doc.createElement("p");
+      dica.className = "placa-dica";
+      dica.textContent = "Aponte a câmera do celular e veja o cardápio";
+      placa.appendChild(dica);
+
+      var rodape = doc.createElement("small");
+      rodape.textContent = "Tecnologia Narud Menu · DN System";
+      placa.appendChild(rodape);
+
+      return placa;
+    }
+
     function criarBotaoAcao(rotulo, aoClicar, perigo) {
       var botao = document.createElement("button");
       botao.type = "button";
@@ -2146,7 +2210,8 @@
     var qrImprimir = document.getElementById("qrImprimir");
     if (qrImprimir) {
       qrImprimir.addEventListener("click", function () {
-        if (!qrImagemAtual) {
+        var imagem = imagemQrDoElemento(qrDesenho) || qrImagemAtual;
+        if (!imagem) {
           mesasStatus.textContent = "O QR Code ainda não foi gerado. Feche e abra de novo.";
           return;
         }
@@ -2158,20 +2223,13 @@
         var doc = janela.document;
         doc.title = "Placa " + qrTitulo.textContent;
         var estilo = doc.createElement("style");
-        estilo.textContent = "body{font-family:Segoe UI,Arial,sans-serif;text-align:center;padding:40px;color:#141110} h1{font-size:22px;margin:0 0 6px} h2{font-size:18px;margin:0 0 20px;color:#8a6b18} img{width:280px;height:280px} p{font-size:14px;color:#555;margin-top:18px}";
+        estilo.textContent = ESTILO_PLACA + " .placa{max-width:320px;margin:24px auto}";
         doc.head.appendChild(estilo);
-        var titulo = doc.createElement("h1");
-        titulo.textContent = restauranteAtualSlug ? document.title.split("|")[0].replace("Painel · ", "").trim() : "Restaurante";
-        var subtitulo = doc.createElement("h2");
-        subtitulo.textContent = qrTitulo.textContent.replace("QR Code · ", "");
-        var imagem = doc.createElement("img");
-        imagem.src = qrImagemAtual;
-        var dica = doc.createElement("p");
-        dica.textContent = "Aponte a câmera do celular para abrir o cardápio.";
-        doc.body.appendChild(titulo);
-        doc.body.appendChild(subtitulo);
-        doc.body.appendChild(imagem);
-        doc.body.appendChild(dica);
+        doc.body.appendChild(montarPlacaQr(doc, {
+          titulo: qrTitulo.textContent.replace("QR Code · ", ""),
+          imagem: imagem,
+          restaurante: nomeDoRestauranteNaTela()
+        }));
         janela.focus();
         janela.print();
       });
@@ -2399,32 +2457,20 @@
         var doc = janela.document;
         doc.title = "QR Codes das mesas";
         var estilo = doc.createElement("style");
-        estilo.textContent = ".grade{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:18px;font-family:Segoe UI,Arial,sans-serif} .placa{border:2px dashed #999;border-radius:14px;padding:20px;text-align:center;page-break-inside:avoid} .placa h2{margin:0 0 4px;font-size:20px} .placa p{margin:0 0 10px;color:#555;font-size:13px} .placa img{width:220px;height:220px} .placa small{display:block;margin-top:8px;color:#777;font-size:10px;word-break:break-all}";
+        estilo.textContent = ESTILO_PLACA;
         doc.head.appendChild(estilo);
 
         var grade = doc.createElement("div");
         grade.className = "grade";
 
         ativas.forEach(function (card) {
-          var dados = card.querySelector("small").textContent;
           var tituloCard = card.querySelector("h3").textContent;
           var imagem = imagemQrDoElemento(card.querySelector(".qr-mini"));
-
-          var placa = doc.createElement("div");
-          placa.className = "placa";
-          var h2 = doc.createElement("h2");
-          h2.textContent = tituloCard;
-          var p = doc.createElement("p");
-          p.textContent = "Aponte a câmera e veja o cardápio";
-          var img = doc.createElement("img");
-          img.src = imagem;
-          var small = doc.createElement("small");
-          small.textContent = dados;
-          placa.appendChild(h2);
-          placa.appendChild(p);
-          placa.appendChild(img);
-          placa.appendChild(small);
-          grade.appendChild(placa);
+          grade.appendChild(montarPlacaQr(doc, {
+            titulo: tituloCard,
+            imagem: imagem,
+            restaurante: nomeDoRestauranteNaTela()
+          }));
         });
 
         doc.body.appendChild(grade);
@@ -4440,6 +4486,7 @@
         restauranteAtualId = cliente.id;
         restauranteAtual = null;
         restauranteAtualSlug = cliente.slug;
+        aplicarMarcaRestaurante({ nome: cliente.nome });
         fecharModalMaster();
         registrarAuditoria("master.modo_suporte", { restaurante: cliente.slug, nome: cliente.nome });
         var destino = document.querySelector('.side-btn[data-section="personalizacao"]');
