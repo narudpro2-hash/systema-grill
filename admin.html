@@ -584,6 +584,40 @@
     .qr-caixa canvas { display: block; max-width: 100%; height: auto; }
     .qr-caixa .qr-erro { color: #b3261e; font-size: 0.85rem; text-align: center; }
 
+    /* Grade de QR Codes para impressão */
+    .qr-grade {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 0.9rem;
+    }
+    .qr-card {
+      padding: 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--bg);
+      text-align: center;
+    }
+    .qr-card.inativa { opacity: 0.55; }
+    .qr-card h3 { font-size: 0.95rem; margin-bottom: 0.45rem; }
+    .qr-card .qr-mini {
+      display: grid;
+      place-items: center;
+      padding: 0.4rem;
+      border-radius: 10px;
+      background: #ffffff;
+      min-height: 148px;
+    }
+    .qr-card .qr-mini img,
+    .qr-card .qr-mini canvas { width: 140px; height: 140px; }
+    .qr-card small {
+      display: block;
+      margin-top: 0.45rem;
+      color: var(--muted);
+      font-size: 0.68rem;
+      word-break: break-all;
+    }
+    body.painel-claro .qr-card { background: var(--surface-2); }
+
     .price-edit {
       display: inline-flex;
       align-items: center;
@@ -1153,6 +1187,24 @@
                 <tbody id="avaliacoesTbody"></tbody>
               </table>
             </div>
+          </div>
+        </section>
+
+        <!-- QR Codes para impressão -->
+        <section id="section-qrcodes" class="hidden">
+          <h1>QR Codes das mesas</h1>
+          <p class="lead">Cada mesa tem um QR Code próprio. Imprima, coloque na mesa: o cliente escaneia e abre o cardápio já identificado com a mesa.</p>
+
+          <div class="panel">
+            <div class="master-topo">
+              <h2>Mesas</h2>
+              <div class="acoes-linha">
+                <button class="btn-gold" id="imprimirQrTodosBtn" type="button">🖨️ Imprimir todos</button>
+                <button class="btn-ghost" id="recarregarQrBtn" type="button">↻ Atualizar</button>
+              </div>
+            </div>
+            <p class="muted" id="qrcodesStatus">Abra esta tela para carregar os QR Codes.</p>
+            <div class="qr-grade" id="qrGrade"></div>
           </div>
         </section>
 
@@ -2077,6 +2129,141 @@
       });
 
       avaliacoesStatus.textContent = lista.length + " avaliação(ões) recebida(s).";
+    }
+
+    // ---------- QR Codes das mesas (impressão) ----------
+    var sectionQrCodes = document.getElementById("section-qrcodes");
+    var qrGrade = document.getElementById("qrGrade");
+    var qrcodesStatus = document.getElementById("qrcodesStatus");
+    var imprimirQrTodosBtn = document.getElementById("imprimirQrTodosBtn");
+    var recarregarQrBtn = document.getElementById("recarregarQrBtn");
+    var mesasParaQr = [];
+
+    function imagemQrDoElemento(el) {
+      if (!el) return "";
+      var img = el.querySelector("img");
+      if (img && img.src) return img.src;
+      var canvas = el.querySelector("canvas");
+      return canvas ? canvas.toDataURL("image/png") : "";
+    }
+
+    async function carregarQrCodes() {
+      if (!sectionQrCodes || !qrGrade || !qrcodesStatus) return;
+      if (!bancoConectado || !supabaseClient) {
+        qrcodesStatus.textContent = "Conecte o banco de dados para ver os QR Codes.";
+        return;
+      }
+      if (!(await resolverRestauranteDoUsuario())) {
+        qrcodesStatus.textContent = "Nenhum restaurante encontrado para este usuário.";
+        return;
+      }
+      await garantirSlugDoRestaurante();
+
+      qrcodesStatus.textContent = "Gerando QR Codes...";
+      var resultado = await supabaseClient
+        .from("tables")
+        .select("id, numero, nome, ativo")
+        .eq("restaurant_id", restauranteAtualId)
+        .order("numero", { ascending: true });
+
+      if (resultado.error) {
+        qrcodesStatus.textContent = "Erro ao carregar mesas: " + resultado.error.message;
+        return;
+      }
+
+      mesasParaQr = resultado.data || [];
+      qrGrade.textContent = "";
+
+      if (!mesasParaQr.length) {
+        qrcodesStatus.textContent = "Nenhuma mesa cadastrada. Crie as mesas em Mesas e QR Codes.";
+        return;
+      }
+
+      mesasParaQr.forEach(function (mesa) {
+        var card = document.createElement("div");
+        card.className = "qr-card" + (mesa.ativo === false ? " inativa" : "");
+
+        var titulo = document.createElement("h3");
+        titulo.textContent = "Mesa " + mesa.numero + (mesa.nome ? " · " + mesa.nome : "");
+        card.appendChild(titulo);
+
+        var mini = document.createElement("div");
+        mini.className = "qr-mini";
+        if (typeof QRCode === "function") {
+          new QRCode(mini, {
+            text: linkDaMesa(mesa.numero),
+            width: 140,
+            height: 140,
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } else {
+          var aviso = document.createElement("span");
+          aviso.className = "qr-erro";
+          aviso.textContent = "QR indisponível";
+          mini.appendChild(aviso);
+        }
+        card.appendChild(mini);
+
+        var link = document.createElement("small");
+        link.textContent = linkDaMesa(mesa.numero);
+        card.appendChild(link);
+
+        qrGrade.appendChild(card);
+      });
+
+      qrcodesStatus.textContent = mesasParaQr.length + " QR Code(s) pronto(s)." +
+        (mesasParaQr.some(function (m) { return m.ativo === false; }) ? " Mesas desativadas aparecem apagadas e não entram na impressão." : "");
+    }
+
+    if (recarregarQrBtn) recarregarQrBtn.addEventListener("click", carregarQrCodes);
+
+    if (imprimirQrTodosBtn) {
+      imprimirQrTodosBtn.addEventListener("click", function () {
+        var ativas = Array.from(qrGrade.querySelectorAll(".qr-card:not(.inativa)"));
+        if (!ativas.length) {
+          qrcodesStatus.textContent = "Nada para imprimir ainda.";
+          return;
+        }
+        var janela = window.open("", "_blank");
+        if (!janela) {
+          qrcodesStatus.textContent = "O navegador bloqueou a janela de impressão. Permita pop-ups e tente de novo.";
+          return;
+        }
+        var doc = janela.document;
+        doc.title = "QR Codes das mesas";
+        var estilo = doc.createElement("style");
+        estilo.textContent = ".grade{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:18px;font-family:Segoe UI,Arial,sans-serif} .placa{border:2px dashed #999;border-radius:14px;padding:20px;text-align:center;page-break-inside:avoid} .placa h2{margin:0 0 4px;font-size:20px} .placa p{margin:0 0 10px;color:#555;font-size:13px} .placa img{width:220px;height:220px} .placa small{display:block;margin-top:8px;color:#777;font-size:10px;word-break:break-all}";
+        doc.head.appendChild(estilo);
+
+        var grade = doc.createElement("div");
+        grade.className = "grade";
+
+        ativas.forEach(function (card) {
+          var dados = card.querySelector("small").textContent;
+          var tituloCard = card.querySelector("h3").textContent;
+          var imagem = imagemQrDoElemento(card.querySelector(".qr-mini"));
+
+          var placa = doc.createElement("div");
+          placa.className = "placa";
+          var h2 = doc.createElement("h2");
+          h2.textContent = tituloCard;
+          var p = doc.createElement("p");
+          p.textContent = "Aponte a câmera e veja o cardápio";
+          var img = doc.createElement("img");
+          img.src = imagem;
+          var small = doc.createElement("small");
+          small.textContent = dados;
+          placa.appendChild(h2);
+          placa.appendChild(p);
+          placa.appendChild(img);
+          placa.appendChild(small);
+          grade.appendChild(placa);
+        });
+
+        doc.body.appendChild(grade);
+        janela.focus();
+        setTimeout(function () { janela.print(); }, 600);
+      });
     }
 
     // ---------- Área de acesso (papéis) ----------
@@ -4222,7 +4409,7 @@
         sidebar.classList.remove("open");
 
         var chave = botao.getAttribute("data-section");
-        [sectionDashboard, sectionProdutos, sectionModulo, sectionSeguranca, sectionPersonalizacao, sectionMaster, sectionMesas, sectionAvaliacoes].forEach(function (secao) {
+        [sectionDashboard, sectionProdutos, sectionModulo, sectionSeguranca, sectionPersonalizacao, sectionMaster, sectionMesas, sectionAvaliacoes, sectionQrCodes].forEach(function (secao) {
           if (secao) secao.classList.add("hidden");
         });
 
@@ -4264,6 +4451,12 @@
         if (chave === "avaliacoes" && sectionAvaliacoes) {
           sectionAvaliacoes.classList.remove("hidden");
           carregarAvaliacoes();
+          return;
+        }
+
+        if (chave === "qrcodes" && sectionQrCodes) {
+          sectionQrCodes.classList.remove("hidden");
+          carregarQrCodes();
           return;
         }
 
