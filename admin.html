@@ -641,6 +641,32 @@
     .pedido-card-acoes .btn-perigo { padding: 0.4rem 0.7rem; font-size: 0.8rem; }
     body.painel-claro .pedido-card { background: var(--surface-2); }
 
+    /* Mapa de mesas */
+    .mapa-mesas {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+      gap: 0.55rem;
+    }
+    .mesa-mapa {
+      padding: 0.55rem 0.6rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .mesa-mapa .mesa-numero { display: block; font-weight: 700; font-size: 0.92rem; }
+    .mesa-mapa .mesa-info { display: block; margin-top: 0.15rem; font-size: 0.7rem; color: var(--muted); }
+    .mesa-mapa.livre { opacity: 0.72; }
+    .mesa-mapa.inativa { opacity: 0.4; }
+    .mesa-mapa.ocupada { border-color: rgba(212, 175, 55, 0.65); background: rgba(212, 175, 55, 0.14); }
+    .mesa-mapa.novo { border-color: rgba(224, 82, 82, 0.65); background: rgba(224, 82, 82, 0.14); }
+    .mesa-mapa.ocupada .mesa-info,
+    .mesa-mapa.novo .mesa-info { color: var(--text); opacity: 0.85; }
+    body.painel-claro .mesa-mapa { background: var(--surface-2); }
+
     .price-edit {
       display: inline-flex;
       align-items: center;
@@ -1163,6 +1189,12 @@
         <section id="section-mesas" class="hidden">
           <h1>Mesas e QR Codes</h1>
           <p class="lead">Cadastre as mesas do restaurante. Cada mesa ganha um QR Code próprio para o cliente escanear e abrir o cardápio.</p>
+
+          <div class="panel">
+            <h2>Mapa do salão</h2>
+            <p class="muted" id="mapaMesasResumo">Abra esta tela para ver o mapa.</p>
+            <div class="mapa-mesas" id="mapaMesas"></div>
+          </div>
 
           <div class="panel" id="novaMesaPanel">
             <h2>Nova mesa</h2>
@@ -1934,6 +1966,75 @@
       mesasCarregadas = resultado.data || [];
       mesasTbody.textContent = "";
 
+      // Mapa do salão: cruza as mesas com os pedidos abertos
+      var mapaMesas = document.getElementById("mapaMesas");
+      var mapaResumo = document.getElementById("mapaMesasResumo");
+      if (mapaMesas) {
+        mapaMesas.textContent = "";
+        var abertos = await supabaseClient
+          .from("orders")
+          .select("table_id, total, created_at, status")
+          .eq("restaurant_id", restauranteAtualId)
+          .in("status", ["novo", "em_preparo", "pronto"]);
+
+        var porMesa = {};
+        ((abertos && abertos.data) || []).forEach(function (pedido) {
+          if (!pedido.table_id) return;
+          if (!porMesa[pedido.table_id]) porMesa[pedido.table_id] = { quantidade: 0, total: 0, desde: pedido.created_at, temNovo: false };
+          var grupo = porMesa[pedido.table_id];
+          grupo.quantidade++;
+          grupo.total += Number(pedido.total) || 0;
+          if (pedido.status === "novo") grupo.temNovo = true;
+          if (pedido.created_at < grupo.desde) grupo.desde = pedido.created_at;
+        });
+
+        var ocupadas = 0;
+        var totalAberto = 0;
+        mesasCarregadas.forEach(function (mesa) {
+          var grupo = porMesa[mesa.id];
+          var botao = document.createElement("button");
+          botao.type = "button";
+          botao.className = "mesa-mapa " + (mesa.ativo === false ? "inativa" : grupo ? (grupo.temNovo ? "novo" : "ocupada") : "livre");
+
+          var numero = document.createElement("span");
+          numero.className = "mesa-numero";
+          numero.textContent = "Mesa " + mesa.numero;
+          botao.appendChild(numero);
+
+          var info = document.createElement("span");
+          info.className = "mesa-info";
+          if (mesa.ativo === false) {
+            info.textContent = "desativada";
+          } else if (grupo) {
+            ocupadas++;
+            totalAberto += grupo.total;
+            var minutos = Math.max(0, Math.floor((Date.now() - new Date(grupo.desde).getTime()) / 60000));
+            info.textContent = grupo.quantidade + " pedido(s) · " + grupo.total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) + " · " + minutos + " min";
+          } else {
+            info.textContent = "livre";
+          }
+          botao.appendChild(info);
+
+          if (grupo) {
+            botao.title = "Ver os pedidos desta mesa";
+            botao.addEventListener("click", function () {
+              var destino = document.querySelector('.side-btn[data-section="pedidos"]');
+              if (destino) destino.click();
+            });
+          } else {
+            botao.disabled = true;
+            botao.style.cursor = "default";
+          }
+          mapaMesas.appendChild(botao);
+        });
+
+        if (mapaResumo) {
+          mapaResumo.textContent = mesasCarregadas.length
+            ? ocupadas + " mesa(s) com pedidos em aberto de " + mesasCarregadas.length + " · " + totalAberto.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) + " em aberto"
+            : "Nenhuma mesa cadastrada ainda.";
+        }
+      }
+
       if (!mesasCarregadas.length) {
         mesasStatus.textContent = "Nenhuma mesa cadastrada ainda. Adicione a primeira acima.";
         return;
@@ -2364,6 +2465,7 @@
       }
       carregarPedidos("pedidos");
       carregarPedidos("cozinha");
+      if (sectionMesas && !sectionMesas.classList.contains("hidden")) carregarMesas();
     }
 
     function criarBotaoPedido(rotulo, classe, aoClicar) {
@@ -2373,6 +2475,56 @@
       botao.textContent = rotulo;
       botao.addEventListener("click", aoClicar);
       return botao;
+    }
+
+    function imprimirComanda(pedido, itens, numeroMesa) {
+      var janela = window.open("", "_blank");
+      if (!janela) {
+        if (pedidosStatus) pedidosStatus.textContent = "O navegador bloqueou a janela de impressão. Permita pop-ups e tente de novo.";
+        return;
+      }
+      var doc = janela.document;
+      doc.title = "Comanda " + pedido.id.slice(0, 4).toUpperCase();
+
+      var estilo = doc.createElement("style");
+      estilo.textContent = "body{font-family:'Courier New',monospace;padding:16px;color:#000;max-width:320px} h1{font-size:16px;margin:0 0 2px} h2{font-size:12px;margin:0 0 8px;font-weight:400} hr{border:0;border-top:1px dashed #000;margin:8px 0} li{font-size:13px;margin-bottom:3px} p{font-size:12px;margin:4px 0} .total{font-size:15px;font-weight:700}";
+      doc.head.appendChild(estilo);
+
+      var h1 = doc.createElement("h1");
+      h1.textContent = "COMANDA · MESA " + (numeroMesa || "—");
+      var h2 = doc.createElement("h2");
+      h2.textContent = "#" + pedido.id.slice(0, 4).toUpperCase() + " · " + formatarDataHora(pedido.created_at);
+      doc.body.appendChild(h1);
+      doc.body.appendChild(h2);
+      doc.body.appendChild(doc.createElement("hr"));
+
+      var lista = doc.createElement("ul");
+      itens.forEach(function (item) {
+        var li = doc.createElement("li");
+        li.textContent = item.quantidade + "× " + item.nome + (item.observacao ? " (" + item.observacao + ")" : "");
+        lista.appendChild(li);
+      });
+      doc.body.appendChild(lista);
+
+      if (pedido.observacao) {
+        var obs = doc.createElement("p");
+        obs.textContent = "Obs: " + pedido.observacao;
+        doc.body.appendChild(obs);
+      }
+
+      doc.body.appendChild(doc.createElement("hr"));
+      var total = doc.createElement("p");
+      total.className = "total";
+      total.textContent = "TOTAL: " + Number(pedido.total).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      doc.body.appendChild(total);
+
+      var marca = doc.createElement("p");
+      var nomeCasa = marcaTopo ? marcaTopo.textContent.trim() : "Restaurante";
+      marca.textContent = /narud/i.test(nomeCasa) ? nomeCasa + " · DN System" : nomeCasa + " · Narud Menu";
+      doc.body.appendChild(marca);
+
+      janela.focus();
+      janela.print();
     }
 
     async function carregarPedidos(destino) {
@@ -2485,6 +2637,9 @@
 
         var acoes = document.createElement("div");
         acoes.className = "pedido-card-acoes";
+        acoes.appendChild(criarBotaoPedido("🖨️ Comanda", "btn-ghost", function () {
+          imprimirComanda(pedido, itensPorPedido[pedido.id] || [], pedido.table_id ? mesasPorId[pedido.table_id] : null);
+        }));
         if (pedido.status === "novo") {
           acoes.appendChild(criarBotaoPedido("✅ Aceitar e preparar", "btn-gold", function () { mudarStatusPedido(pedido.id, "em_preparo"); }));
         } else if (pedido.status === "em_preparo") {
