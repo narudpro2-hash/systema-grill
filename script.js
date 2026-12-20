@@ -854,6 +854,72 @@ if (pedidoFundoEl) {
 const pedidoEnviarEl = document.getElementById("pedidoEnviar");
 if (pedidoEnviarEl) pedidoEnviarEl.addEventListener("click", enviarPedido);
 
+// ---------- Reserva de mesa ----------
+function prepararReserva(rest) {
+  const form = document.getElementById("reservaForm");
+  const campoData = document.getElementById("reservaData");
+  if (!form || !campoData) return;
+
+  const hoje = new Date();
+  const isoHoje = hoje.getFullYear() + "-" + String(hoje.getMonth() + 1).padStart(2, "0") + "-" + String(hoje.getDate()).padStart(2, "0");
+  campoData.min = isoHoje;
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const status = document.getElementById("reservaStatus");
+    const enviar = document.getElementById("reservaEnviar");
+    if (!status || !enviar) return;
+
+    status.className = "avaliacao-status";
+    const nome = document.getElementById("reservaNome").value.trim();
+    const data = campoData.value;
+    const hora = document.getElementById("reservaHora").value;
+    const pessoas = parseInt(document.getElementById("reservaPessoas").value, 10) || 2;
+
+    if (nome.length < 2) {
+      status.textContent = "Digite seu nome.";
+      status.classList.add("erro");
+      return;
+    }
+    if (!data || !hora) {
+      status.textContent = "Escolha a data e o horário.";
+      status.classList.add("erro");
+      return;
+    }
+    if (pessoas < 1 || pessoas > 30) {
+      status.textContent = "Informe de 1 a 30 pessoas.";
+      status.classList.add("erro");
+      return;
+    }
+
+    enviar.disabled = true;
+    status.textContent = "Enviando reserva...";
+
+    const resposta = await clientePublico.from("reservas").insert({
+      restaurant_id: rest.id,
+      nome: nome,
+      whatsapp: document.getElementById("reservaWhatsapp").value.replace(/[^\d+]/g, "") || null,
+      data: data,
+      hora: hora,
+      pessoas: pessoas,
+      observacao: document.getElementById("reservaObs").value.trim() || null,
+      status: "pendente"
+    });
+
+    enviar.disabled = false;
+
+    if (resposta.error) {
+      status.textContent = "Não foi possível enviar agora. Tente de novo em instantes.";
+      status.classList.add("erro");
+      return;
+    }
+
+    status.textContent = "Reserva enviada! O restaurante vai confirmar com você. 💛";
+    status.classList.add("ok");
+    form.querySelectorAll("input, button").forEach((elemento) => { elemento.disabled = true; });
+  });
+}
+
 async function carregarPaginaDoBanco() {
   if (!clientePublico) return;
 
@@ -875,6 +941,7 @@ async function carregarPaginaDoBanco() {
     if (emPrevia) mostrarAvisoPrevia();
     mostrarMesaNaPagina();
     prepararAvaliacao(restaurante);
+    prepararReserva(restaurante);
 
     const categorias = await clientePublico
       .from("categories")

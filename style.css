@@ -991,6 +991,29 @@ a:focus-visible, button:focus-visible {
 }
 .menu-item-add:hover { background: rgba(200, 162, 74, 0.15); }
 
+/* Reserva de mesa */
+.reserva-grade {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.2rem 1rem;
+}
+.avaliacao-campo input {
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid var(--border, rgba(28, 24, 19, 0.12));
+  font-family: inherit;
+  font-size: 0.95rem;
+  background: #fff;
+  color: inherit;
+}
+.avaliacao-campo input:focus-visible,
+.avaliacao-campo textarea:focus-visible { outline: 2px solid #c8a24a; outline-offset: 1px; }
+@media (max-width: 560px) {
+  .reserva-grade { grid-template-columns: 1fr; }
+}
+
 /* Avaliação por mesa (formulário aberto pelo QR Code) */
 .section-avaliacao { background: var(--cream, #faf7f1); }
 .avaliacao-mesa { margin-top: 0.4rem; font-weight: 600; }

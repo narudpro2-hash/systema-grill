@@ -1259,6 +1259,32 @@
           </div>
         </section>
 
+        <!-- Reservas -->
+        <section id="section-reservas" class="hidden">
+          <h1>Reservas</h1>
+          <p class="lead">Pedidos de reserva feitos pelo site. Confirme, recuse ou cancele.</p>
+
+          <div class="cards" id="reservasCards"></div>
+
+          <div class="panel">
+            <div class="master-topo">
+              <h2>Lista de reservas</h2>
+              <div class="acoes-linha">
+                <select id="filtroStatusReserva" aria-label="Filtrar reservas">
+                  <option value="pendente">Pendentes</option>
+                  <option value="confirmada">Confirmadas</option>
+                  <option value="recusada">Recusadas</option>
+                  <option value="cancelada">Canceladas</option>
+                  <option value="todas">Todas</option>
+                </select>
+                <button class="btn-ghost" id="recarregarReservasBtn" type="button">↻ Atualizar</button>
+              </div>
+            </div>
+            <p class="muted" id="reservasStatus">Abra esta tela para carregar as reservas.</p>
+            <div class="pedidos-lista" id="reservasLista"></div>
+          </div>
+        </section>
+
         <!-- Equipe do restaurante -->
         <section id="section-equipe" class="hidden">
           <h1>Equipe</h1>
@@ -2544,6 +2570,151 @@
         setTimeout(function () { janela.print(); }, 600);
       });
     }
+
+    // ---------- Reservas ----------
+    var sectionReservas = document.getElementById("section-reservas");
+    var reservasLista = document.getElementById("reservasLista");
+    var reservasStatus = document.getElementById("reservasStatus");
+    var reservasCards = document.getElementById("reservasCards");
+    var filtroStatusReserva = document.getElementById("filtroStatusReserva");
+    var recarregarReservasBtn = document.getElementById("recarregarReservasBtn");
+
+    var STATUS_RESERVA = {
+      pendente: { rotulo: "Pendente", classe: "status-wait" },
+      confirmada: { rotulo: "Confirmada", classe: "status-ready" },
+      recusada: { rotulo: "Recusada", classe: "status-new" },
+      cancelada: { rotulo: "Cancelada", classe: "status-new" }
+    };
+
+    function dataHoraReserva(reserva) {
+      var data = String(reserva.data || "").split("-").reverse().join("/");
+      var hora = String(reserva.hora || "").slice(0, 5);
+      return data + (hora ? " às " + hora : "");
+    }
+
+    async function mudarStatusReserva(reservaId, novoStatus) {
+      var atualizado = await supabaseClient.from("reservas").update({ status: novoStatus }).eq("id", reservaId);
+      if (atualizado.error) {
+        if (reservasStatus) reservasStatus.textContent = "Erro: " + atualizado.error.message;
+        return;
+      }
+      carregarReservas();
+    }
+
+    async function carregarReservas() {
+      if (!sectionReservas || !reservasLista || !reservasStatus) return;
+      if (!bancoConectado || !supabaseClient) {
+        reservasStatus.textContent = "Conecte o banco de dados para ver as reservas.";
+        return;
+      }
+      if (!(await resolverRestauranteDoUsuario())) {
+        reservasStatus.textContent = "Nenhum restaurante encontrado para este usuário.";
+        return;
+      }
+
+      reservasStatus.textContent = "Carregando reservas...";
+      var filtro = filtroStatusReserva ? filtroStatusReserva.value : "pendente";
+      var consulta = supabaseClient
+        .from("reservas")
+        .select("id, nome, whatsapp, data, hora, pessoas, observacao, status, created_at")
+        .eq("restaurant_id", restauranteAtualId)
+        .order("data", { ascending: true })
+        .order("hora", { ascending: true })
+        .limit(100);
+      if (filtro !== "todas") consulta = consulta.eq("status", filtro);
+
+      var resultado = await consulta;
+      if (resultado.error) {
+        reservasStatus.textContent = "Erro ao carregar reservas: " + resultado.error.message;
+        return;
+      }
+
+      var lista = resultado.data || [];
+      reservasLista.textContent = "";
+
+      if (reservasCards) {
+        var pendentes = lista.filter(function (r) { return r.status === "pendente"; }).length;
+        var confirmadas = lista.filter(function (r) { return r.status === "confirmada"; }).length;
+        var hojeIso = new Date().toISOString().slice(0, 10);
+        var hoje = lista.filter(function (r) { return r.data === hojeIso && r.status !== "cancelada" && r.status !== "recusada"; }).length;
+        reservasCards.textContent = "";
+        reservasCards.appendChild(criarCardMetrica("Pendentes", String(pendentes), "Aguardando resposta"));
+        reservasCards.appendChild(criarCardMetrica("Confirmadas", String(confirmadas), "Na lista carregada"));
+        reservasCards.appendChild(criarCardMetrica("Hoje", String(hoje), "Reservas para hoje"));
+      }
+
+      if (!lista.length) {
+        reservasStatus.textContent = filtro === "pendente"
+          ? "Nenhuma reserva pendente. As novas aparecem aqui."
+          : "Nenhuma reserva nessa situação.";
+        return;
+      }
+
+      lista.forEach(function (reserva) {
+        var situacao = STATUS_RESERVA[reserva.status] || { rotulo: reserva.status, classe: "" };
+        var card = document.createElement("div");
+        card.className = "pedido-card";
+
+        var topo = document.createElement("div");
+        topo.className = "pedido-card-topo";
+        var titulo = document.createElement("span");
+        titulo.className = "pedido-card-titulo";
+        titulo.textContent = reserva.nome + " · " + reserva.pessoas + (reserva.pessoas === 1 ? " pessoa" : " pessoas");
+        var hora = document.createElement("span");
+        hora.className = "pedido-card-hora";
+        hora.textContent = dataHoraReserva(reserva);
+        var selo = document.createElement("span");
+        selo.className = "status " + situacao.classe;
+        selo.textContent = situacao.rotulo;
+        topo.appendChild(titulo);
+        topo.appendChild(hora);
+        topo.appendChild(selo);
+        card.appendChild(topo);
+
+        if (reserva.whatsapp || reserva.observacao) {
+          var detalhes = document.createElement("p");
+          detalhes.className = "pedido-card-obs";
+          detalhes.textContent = (reserva.whatsapp ? "WhatsApp: " + reserva.whatsapp : "") +
+            (reserva.whatsapp && reserva.observacao ? " · " : "") +
+            (reserva.observacao ? "Obs: " + reserva.observacao : "");
+          card.appendChild(detalhes);
+        }
+
+        var rodape = document.createElement("div");
+        rodape.className = "pedido-card-rodape";
+        var acoes = document.createElement("div");
+        acoes.className = "pedido-card-acoes";
+
+        if (reserva.status === "pendente") {
+          acoes.appendChild(criarBotaoPedido("✅ Confirmar", "btn-gold", function () { mudarStatusReserva(reserva.id, "confirmada"); }));
+          acoes.appendChild(criarBotaoPedido("Recusar", "btn-perigo", function () { mudarStatusReserva(reserva.id, "recusada"); }));
+        } else if (reserva.status === "confirmada") {
+          acoes.appendChild(criarBotaoPedido("Cancelar", "btn-perigo", function () { mudarStatusReserva(reserva.id, "cancelada"); }));
+        }
+
+        if (reserva.whatsapp) {
+          var numero = reserva.whatsapp.replace(/\D/g, "");
+          if (numero) {
+            var linkWhats = document.createElement("a");
+            linkWhats.className = "btn-ghost";
+            linkWhats.href = "https://wa.me/" + (numero.length <= 11 ? "55" + numero : numero);
+            linkWhats.target = "_blank";
+            linkWhats.rel = "noopener";
+            linkWhats.textContent = "WhatsApp ↗";
+            acoes.appendChild(linkWhats);
+          }
+        }
+
+        rodape.appendChild(acoes);
+        card.appendChild(rodape);
+        reservasLista.appendChild(card);
+      });
+
+      reservasStatus.textContent = lista.length + " reserva(s) nessa lista.";
+    }
+
+    if (recarregarReservasBtn) recarregarReservasBtn.addEventListener("click", carregarReservas);
+    if (filtroStatusReserva) filtroStatusReserva.addEventListener("change", carregarReservas);
 
     // ---------- Equipe ----------
     var sectionEquipe = document.getElementById("section-equipe");
@@ -5306,7 +5477,7 @@
         sidebar.classList.remove("open");
 
         var chave = botao.getAttribute("data-section");
-        [sectionDashboard, sectionProdutos, sectionModulo, sectionSeguranca, sectionPersonalizacao, sectionMaster, sectionMesas, sectionAvaliacoes, sectionQrCodes, sectionPedidos, sectionCozinha, sectionPromocoes, sectionEquipe].forEach(function (secao) {
+        [sectionDashboard, sectionProdutos, sectionModulo, sectionSeguranca, sectionPersonalizacao, sectionMaster, sectionMesas, sectionAvaliacoes, sectionQrCodes, sectionPedidos, sectionCozinha, sectionPromocoes, sectionEquipe, sectionReservas].forEach(function (secao) {
           if (secao) secao.classList.add("hidden");
         });
 
@@ -5379,6 +5550,12 @@
         if (chave === "garcons" && sectionEquipe) {
           sectionEquipe.classList.remove("hidden");
           carregarEquipe();
+          return;
+        }
+
+        if (chave === "reservas" && sectionReservas) {
+          sectionReservas.classList.remove("hidden");
+          carregarReservas();
           return;
         }
 

@@ -141,6 +141,41 @@
     </div>
   </section>
 
+  <!-- ===== Reserva de mesa ===== -->
+  <section class="section section-reserva" id="reserva">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Reserve sua mesa</p>
+        <h2>Faça sua <span class="text-fire">reserva</span></h2>
+      </div>
+
+      <form class="avaliacao-form" id="reservaForm" novalidate>
+        <div class="reserva-grade">
+          <label class="avaliacao-campo">Nome
+            <input id="reservaNome" type="text" maxlength="120" required placeholder="Seu nome" />
+          </label>
+          <label class="avaliacao-campo">WhatsApp <small>(opcional)</small>
+            <input id="reservaWhatsapp" type="tel" placeholder="(00) 00000-0000" />
+          </label>
+          <label class="avaliacao-campo">Data
+            <input id="reservaData" type="date" required />
+          </label>
+          <label class="avaliacao-campo">Horário
+            <input id="reservaHora" type="time" required />
+          </label>
+          <label class="avaliacao-campo">Pessoas
+            <input id="reservaPessoas" type="number" min="1" max="30" value="2" />
+          </label>
+          <label class="avaliacao-campo">Observação <small>(opcional)</small>
+            <input id="reservaObs" type="text" maxlength="300" placeholder="Aniversário, mesa na varanda..." />
+          </label>
+        </div>
+        <button class="btn" id="reservaEnviar" type="submit">Pedir reserva</button>
+        <p class="avaliacao-status" id="reservaStatus" role="status"></p>
+      </form>
+    </div>
+  </section>
+
   <!-- ===== Avaliação (só aparece quando o cliente chega pelo QR Code de uma mesa) ===== -->
   <section class="section section-avaliacao hidden" id="avaliacao">
     <div class="container">
