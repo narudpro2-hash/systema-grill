@@ -141,6 +141,59 @@
     </div>
   </section>
 
+  <!-- ===== Avaliação (só aparece quando o cliente chega pelo QR Code de uma mesa) ===== -->
+  <section class="section section-avaliacao hidden" id="avaliacao">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Sua opinião</p>
+        <h2>Como foi sua <span class="text-fire">experiência?</span></h2>
+        <p class="avaliacao-mesa" id="avaliacaoMesa"></p>
+      </div>
+
+      <form class="avaliacao-form" id="avaliacaoForm" novalidate>
+        <div class="avaliacao-linha">
+          <span class="avaliacao-rotulo">Comida</span>
+          <div class="estrelas" data-nota="prato" role="radiogroup" aria-label="Nota da comida">
+            <button type="button" class="estrela" data-valor="1" aria-label="1 estrela">★</button>
+            <button type="button" class="estrela" data-valor="2" aria-label="2 estrelas">★</button>
+            <button type="button" class="estrela" data-valor="3" aria-label="3 estrelas">★</button>
+            <button type="button" class="estrela" data-valor="4" aria-label="4 estrelas">★</button>
+            <button type="button" class="estrela" data-valor="5" aria-label="5 estrelas">★</button>
+          </div>
+        </div>
+
+        <div class="avaliacao-linha">
+          <span class="avaliacao-rotulo">Atendimento</span>
+          <div class="estrelas" data-nota="atendimento" role="radiogroup" aria-label="Nota do atendimento">
+            <button type="button" class="estrela" data-valor="1" aria-label="1 estrela">★</button>
+            <button type="button" class="estrela" data-valor="2" aria-label="2 estrelas">★</button>
+            <button type="button" class="estrela" data-valor="3" aria-label="3 estrelas">★</button>
+            <button type="button" class="estrela" data-valor="4" aria-label="4 estrelas">★</button>
+            <button type="button" class="estrela" data-valor="5" aria-label="5 estrelas">★</button>
+          </div>
+        </div>
+
+        <div class="avaliacao-linha">
+          <span class="avaliacao-rotulo">Garçom <small>(opcional)</small></span>
+          <div class="estrelas" data-nota="garcom" role="radiogroup" aria-label="Nota do garçom">
+            <button type="button" class="estrela" data-valor="1" aria-label="1 estrela">★</button>
+            <button type="button" class="estrela" data-valor="2" aria-label="2 estrelas">★</button>
+            <button type="button" class="estrela" data-valor="3" aria-label="3 estrelas">★</button>
+            <button type="button" class="estrela" data-valor="4" aria-label="4 estrelas">★</button>
+            <button type="button" class="estrela" data-valor="5" aria-label="5 estrelas">★</button>
+          </div>
+        </div>
+
+        <label class="avaliacao-campo">Comentário <small>(opcional)</small>
+          <textarea id="avaliacaoComentario" rows="3" maxlength="500" placeholder="O que você achou do prato, do atendimento..."></textarea>
+        </label>
+
+        <button class="btn" id="avaliacaoEnviar" type="submit">Enviar avaliação</button>
+        <p class="avaliacao-status" id="avaliacaoStatus" role="status"></p>
+      </form>
+    </div>
+  </section>
+
   <!-- ===== Rodapé ===== -->
   <footer class="site-footer">
     <div class="container footer-inner">

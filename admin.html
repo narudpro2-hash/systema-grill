@@ -1135,6 +1135,27 @@
           </div>
         </section>
 
+        <!-- Avaliações dos clientes -->
+        <section id="section-avaliacoes" class="hidden">
+          <h1>Avaliações</h1>
+          <p class="lead">Notas e comentários enviados pelos clientes pelo QR Code das mesas.</p>
+
+          <div class="cards" id="avaliacoesCards"></div>
+
+          <div class="panel">
+            <h2>Últimas avaliações</h2>
+            <p class="muted" id="avaliacoesStatus">Abra esta tela para carregar as avaliações.</p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Mesa</th><th>Comida</th><th>Atendimento</th><th>Garçom</th><th>Comentário</th><th>Data</th></tr>
+                </thead>
+                <tbody id="avaliacoesTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <!-- Seção genérica dos módulos em construção -->
         <section id="section-modulo" class="hidden">
           <h1 id="moduloTitulo">Módulo</h1>
@@ -1966,6 +1987,96 @@
         novaMesaNumero.focus();
         carregarMesas();
       });
+    }
+
+    // ---------- Avaliações ----------
+    var sectionAvaliacoes = document.getElementById("section-avaliacoes");
+    var avaliacoesCards = document.getElementById("avaliacoesCards");
+    var avaliacoesTbody = document.getElementById("avaliacoesTbody");
+    var avaliacoesStatus = document.getElementById("avaliacoesStatus");
+
+    function estrelasTexto(nota) {
+      return nota ? nota + "★" : "—";
+    }
+
+    async function carregarAvaliacoes() {
+      if (!sectionAvaliacoes || !avaliacoesTbody || !avaliacoesStatus) return;
+      if (!bancoConectado || !supabaseClient) {
+        avaliacoesStatus.textContent = "Conecte o banco de dados para ver as avaliações.";
+        return;
+      }
+      if (!(await resolverRestauranteDoUsuario())) {
+        avaliacoesStatus.textContent = "Nenhum restaurante encontrado para este usuário.";
+        return;
+      }
+
+      avaliacoesStatus.textContent = "Carregando avaliações...";
+      var resultado = await supabaseClient
+        .from("reviews")
+        .select("id, table_id, nota_prato, nota_atendimento, nota_garcom, comentario, created_at")
+        .eq("restaurant_id", restauranteAtualId)
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      if (resultado.error) {
+        avaliacoesStatus.textContent = "Erro ao carregar: " + resultado.error.message;
+        return;
+      }
+
+      var lista = resultado.data || [];
+      var mesasPorId = {};
+      var mesas = await supabaseClient.from("tables").select("id, numero").eq("restaurant_id", restauranteAtualId);
+      (mesas.data || []).forEach(function (m) { mesasPorId[m.id] = m.numero; });
+
+      avaliacoesTbody.textContent = "";
+      avaliacoesCards.textContent = "";
+
+      if (!lista.length) {
+        avaliacoesStatus.textContent = "Nenhuma avaliação recebida ainda. Elas chegam quando o cliente escaneia o QR Code da mesa e responde.";
+        avaliacoesCards.appendChild(criarCardMetrica("Avaliações", "0", "Nenhuma recebida"));
+        return;
+      }
+
+      function media(campo) {
+        var valores = lista.map(function (a) { return a[campo]; }).filter(function (v) { return typeof v === "number"; });
+        if (!valores.length) return null;
+        var soma = valores.reduce(function (a, b) { return a + b; }, 0);
+        return Math.round((soma / valores.length) * 10) / 10;
+      }
+
+      var mediaComida = media("nota_prato");
+      var mediaAtendimento = media("nota_atendimento");
+      var mediaGarcom = media("nota_garcom");
+      avaliacoesCards.appendChild(criarCardMetrica("Avaliações", String(lista.length), "Últimas 100"));
+      avaliacoesCards.appendChild(criarCardMetrica("Comida", mediaComida ? mediaComida + "★" : "—", "Média das notas"));
+      avaliacoesCards.appendChild(criarCardMetrica("Atendimento", mediaAtendimento ? mediaAtendimento + "★" : "—", "Média das notas"));
+      avaliacoesCards.appendChild(criarCardMetrica("Garçom", mediaGarcom ? mediaGarcom + "★" : "—", "Média das notas"));
+
+      lista.forEach(function (avaliacao) {
+        var tr = document.createElement("tr");
+
+        var tdMesa = document.createElement("td");
+        tdMesa.textContent = avaliacao.table_id && mesasPorId[avaliacao.table_id] ? "Mesa " + mesasPorId[avaliacao.table_id] : "—";
+        tr.appendChild(tdMesa);
+
+        ["nota_prato", "nota_atendimento", "nota_garcom"].forEach(function (campo) {
+          var td = document.createElement("td");
+          td.textContent = estrelasTexto(avaliacao[campo]);
+          tr.appendChild(td);
+        });
+
+        var tdComentario = document.createElement("td");
+        tdComentario.textContent = avaliacao.comentario || "—";
+        tr.appendChild(tdComentario);
+
+        var tdData = document.createElement("td");
+        tdData.textContent = formatarDataHora(avaliacao.created_at);
+        tr.appendChild(tdData);
+
+        avaliacoesTbody.appendChild(tr);
+      });
+
+      avaliacoesStatus.textContent = lista.length + " avaliação(ões) recebida(s).";
     }
 
     // ---------- Área de acesso (papéis) ----------
@@ -4111,7 +4222,7 @@
         sidebar.classList.remove("open");
 
         var chave = botao.getAttribute("data-section");
-        [sectionDashboard, sectionProdutos, sectionModulo, sectionSeguranca, sectionPersonalizacao, sectionMaster, sectionMesas].forEach(function (secao) {
+        [sectionDashboard, sectionProdutos, sectionModulo, sectionSeguranca, sectionPersonalizacao, sectionMaster, sectionMesas, sectionAvaliacoes].forEach(function (secao) {
           if (secao) secao.classList.add("hidden");
         });
 
@@ -4147,6 +4258,12 @@
         if (chave === "mesas" && sectionMesas) {
           sectionMesas.classList.remove("hidden");
           carregarMesas();
+          return;
+        }
+
+        if (chave === "avaliacoes" && sectionAvaliacoes) {
+          sectionAvaliacoes.classList.remove("hidden");
+          carregarAvaliacoes();
           return;
         }
 

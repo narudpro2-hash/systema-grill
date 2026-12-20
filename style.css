@@ -907,6 +907,61 @@ a:focus-visible, button:focus-visible {
   }
 }
 
+/* Avaliação por mesa (formulário aberto pelo QR Code) */
+.section-avaliacao { background: var(--cream, #faf7f1); }
+.avaliacao-mesa { margin-top: 0.4rem; font-weight: 600; }
+.avaliacao-form {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 1.4rem 1.3rem;
+  border-radius: 18px;
+  border: 1px solid var(--border, rgba(28, 24, 19, 0.12));
+  background: var(--surface, #fff);
+}
+.avaliacao-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px dashed var(--border, rgba(28, 24, 19, 0.12));
+}
+.avaliacao-rotulo { font-weight: 600; font-size: 0.95rem; }
+.avaliacao-rotulo small,
+.avaliacao-campo small { color: var(--muted, #6f655a); font-weight: 400; }
+.estrelas { display: inline-flex; gap: 0.15rem; }
+.estrela {
+  border: 0;
+  background: transparent;
+  padding: 0.1rem;
+  font-size: 1.7rem;
+  line-height: 1;
+  color: #cfc5b6;
+  cursor: pointer;
+}
+.estrela.ativa { color: #c8a24a; }
+.estrela:focus-visible { outline: 2px solid #c8a24a; border-radius: 6px; }
+.avaliacao-campo {
+  display: block;
+  margin: 0.9rem 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.avaliacao-campo textarea {
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid var(--border, rgba(28, 24, 19, 0.12));
+  font-family: inherit;
+  font-size: 0.95rem;
+  resize: vertical;
+}
+.avaliacao-status { margin-top: 0.7rem; font-size: 0.92rem; }
+.avaliacao-status.erro { color: #b3261e; }
+.avaliacao-status.ok { color: #1d7a3f; }
+
 /* Etiqueta da mesa (quando o cliente escaneia o QR Code) */
 .mesa-badge {
   display: inline-block;

@@ -312,6 +312,105 @@ function mostrarMesaNaPagina() {
   alvo.parentNode.insertBefore(chip, alvo);
 }
 
+// ---------- Avaliação por mesa (QR Code) ----------
+let mesaDaAvaliacaoId = null;
+const notasAvaliacao = { prato: 0, atendimento: 0, garcom: 0 };
+
+function sessaoDaAvaliacao() {
+  let sessao = null;
+  try { sessao = sessionStorage.getItem("narud_sessao"); } catch (e) { /* sem armazenamento */ }
+  if (!sessao) {
+    sessao = new Date().toISOString().slice(0, 10) + "-" + Math.random().toString(36).slice(2, 10);
+    try { sessionStorage.setItem("narud_sessao", sessao); } catch (e) { /* sem armazenamento */ }
+  }
+  return sessao;
+}
+
+async function prepararAvaliacao(rest) {
+  const secao = document.getElementById("avaliacao");
+  const mesa = new URLSearchParams(window.location.search).get("mesa");
+  if (!secao || !mesa || !clientePublico) return;
+
+  const consulta = await clientePublico
+    .from("tables")
+    .select("id, numero")
+    .eq("restaurant_id", rest.id)
+    .eq("numero", Number(mesa))
+    .eq("ativo", true)
+    .limit(1);
+
+  const table = consulta.data && consulta.data[0];
+  if (!table) return;
+
+  mesaDaAvaliacaoId = table.id;
+  const identificacao = document.getElementById("avaliacaoMesa");
+  if (identificacao) identificacao.textContent = "Mesa " + table.numero + " · sua opinião ajuda o restaurante a melhorar.";
+  secao.classList.remove("hidden");
+
+  document.querySelectorAll("#avaliacao .estrelas").forEach((grupo) => {
+    const tipo = grupo.getAttribute("data-nota");
+    grupo.querySelectorAll(".estrela").forEach((botao) => {
+      botao.addEventListener("click", () => {
+        const valor = Number(botao.getAttribute("data-valor"));
+        notasAvaliacao[tipo] = valor;
+        grupo.querySelectorAll(".estrela").forEach((estrela) => {
+          const valorEstrela = Number(estrela.getAttribute("data-valor"));
+          estrela.classList.toggle("ativa", valorEstrela <= valor);
+          estrela.setAttribute("aria-checked", String(valorEstrela === valor));
+        });
+      });
+    });
+  });
+
+  const form = document.getElementById("avaliacaoForm");
+  if (!form) return;
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const status = document.getElementById("avaliacaoStatus");
+    const enviar = document.getElementById("avaliacaoEnviar");
+    if (!status || !enviar) return;
+
+    status.className = "avaliacao-status";
+    if (!notasAvaliacao.prato && !notasAvaliacao.atendimento && !notasAvaliacao.garcom) {
+      status.textContent = "Toque nas estrelas para dar a sua nota.";
+      status.classList.add("erro");
+      return;
+    }
+
+    enviar.disabled = true;
+    status.textContent = "Enviando...";
+
+    const resultado = await clientePublico.from("reviews").insert({
+      restaurant_id: rest.id,
+      table_id: mesaDaAvaliacaoId,
+      sessao: sessaoDaAvaliacao(),
+      nota_prato: notasAvaliacao.prato || null,
+      nota_atendimento: notasAvaliacao.atendimento || null,
+      nota_garcom: notasAvaliacao.garcom || null,
+      comentario: (document.getElementById("avaliacaoComentario").value || "").trim() || null
+    });
+
+    enviar.disabled = false;
+
+    if (resultado.error) {
+      if (resultado.error.code === "23505") {
+        status.textContent = "Você já enviou uma avaliação para esta mesa nesta visita. Obrigado!";
+        status.classList.add("ok");
+        form.querySelectorAll("button, textarea").forEach((elemento) => { elemento.disabled = true; });
+      } else {
+        status.textContent = "Não foi possível enviar agora. Tente de novo em instantes.";
+        status.classList.add("erro");
+      }
+      return;
+    }
+
+    status.textContent = "Obrigado pela sua avaliação! 💛";
+    status.classList.add("ok");
+    form.querySelectorAll("button, textarea").forEach((elemento) => { elemento.disabled = true; });
+  });
+}
+
 function mostrarAvisoPrevia() {
   if (document.getElementById("avisoPrevia")) return;
   const barra = document.createElement("div");
@@ -579,6 +678,7 @@ async function carregarPaginaDoBanco() {
     aplicarIdentidade(restaurante);
     if (emPrevia) mostrarAvisoPrevia();
     mostrarMesaNaPagina();
+    prepararAvaliacao(restaurante);
 
     const categorias = await clientePublico
       .from("categories")
