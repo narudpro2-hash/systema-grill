@@ -1029,8 +1029,7 @@
           <button class="side-btn" type="button" data-section="seguranca"><span class="icon">🔐</span>Segurança</button>
         </nav>
         <p class="sidebar-note">
-          Protótipo visual: os números abaixo são <strong>exemplos</strong>.
-          Os módulos marcados como "em construção" serão ligados ao banco de dados nas próximas etapas.
+          Números reais do banco. As guias marcadas como "em construção" serão ligadas nas próximas etapas.
         </p>
 
         <div class="sidebar-conta">
@@ -1043,7 +1042,7 @@
         <!-- Dashboard -->
         <section id="section-dashboard">
           <h1>Dashboard</h1>
-          <p class="lead">Visão geral da operação do restaurante (valores de demonstração).</p>
+          <p class="lead">Visão geral do restaurante com os dados reais do banco.</p>
 
           <div class="atalhos">
             <button class="atalho atalho-novo" type="button" id="novoProdutoAtalho"><span aria-hidden="true">➕</span> Novo produto</button>
@@ -1057,64 +1056,61 @@
 
           <div class="cards">
             <div class="card">
-              <p class="label">Pedidos recebidos (hoje)</p>
-              <p class="value">18</p>
-              <p class="hint">Exemplo</p>
+              <p class="label">Itens no cardápio</p>
+              <p class="value" id="dashItens">—</p>
+              <p class="hint" id="dashItensHint">Disponíveis no site</p>
+            </div>
+            <div class="card">
+              <p class="label">Mesas</p>
+              <p class="value" id="dashMesas">—</p>
+              <p class="hint" id="dashMesasHint">Cadastradas</p>
+            </div>
+            <div class="card">
+              <p class="label">Pedidos hoje</p>
+              <p class="value" id="dashPedidos">—</p>
+              <p class="hint" id="dashPedidosHint">Total do dia</p>
             </div>
             <div class="card">
               <p class="label">Em preparo</p>
-              <p class="value">5</p>
-              <p class="hint">Exemplo</p>
+              <p class="value" id="dashPreparo">—</p>
+              <p class="hint">Na cozinha agora</p>
+            </div>
+            <div class="card">
+              <p class="label">Avaliações</p>
+              <p class="value" id="dashAvaliacoes">—</p>
+              <p class="hint" id="dashAvaliacoesHint">Média da comida</p>
             </div>
             <div class="card">
               <p class="label">Reservas pendentes</p>
-              <p class="value">3</p>
-              <p class="hint">Exemplo</p>
-            </div>
-            <div class="card">
-              <p class="label">Mesas ocupadas</p>
-              <p class="value">7<span style="font-size:1rem; color:var(--muted)">/12</span></p>
-              <p class="hint">Exemplo</p>
-            </div>
-            <div class="card">
-              <p class="label">Clientes cadastrados</p>
-              <p class="value">126</p>
-              <p class="hint">Exemplo</p>
-            </div>
-            <div class="card">
-              <p class="label">Avaliação média</p>
-              <p class="value">4,5★</p>
-              <p class="hint">Google · 341 avaliações</p>
+              <p class="value" id="dashReservas">—</p>
+              <p class="hint" id="dashReservasHint">Em breve</p>
             </div>
           </div>
 
           <div class="panel">
-            <h2>Pedidos recentes (exemplo)</h2>
+            <div class="master-topo">
+              <h2>Pedidos recentes</h2>
+              <button class="btn-ghost" id="dashRecarregarBtn" type="button">↻ Atualizar</button>
+            </div>
+            <p class="muted" id="dashStatus" role="status">Carregando...</p>
             <div class="table-wrap">
               <table>
                 <thead>
-                  <tr><th>Pedido</th><th>Mesa</th><th>Itens</th><th>Total</th><th>Status</th></tr>
+                  <tr><th>Pedido</th><th>Mesa</th><th>Total</th><th>Situação</th><th>Hora</th></tr>
                 </thead>
-                <tbody>
-                  <tr><td>#1025</td><td>5</td><td>1× Picanha na brasa, 2× Coca-Cola lata</td><td>R$ 105,90</td><td><span class="status status-new">Novo</span></td></tr>
-                  <tr><td>#1024</td><td>2</td><td>1× Espetinhos mistos, 1× Suco de laranja</td><td>R$ 54,90</td><td><span class="status status-prep">Em preparo</span></td></tr>
-                  <tr><td>#1023</td><td>8</td><td>2× Bolinho de mandioca</td><td>R$ 59,80</td><td><span class="status status-ready">Pronto</span></td></tr>
-                </tbody>
+                <tbody id="dashPedidosTbody"></tbody>
               </table>
             </div>
           </div>
 
           <div class="panel">
-            <h2>Reservas recentes (exemplo)</h2>
+            <h2>Avaliações recentes</h2>
             <div class="table-wrap">
               <table>
                 <thead>
-                  <tr><th>Cliente</th><th>Data</th><th>Horário</th><th>Pessoas</th><th>Status</th></tr>
+                  <tr><th>Mesa</th><th>Comida</th><th>Atendimento</th><th>Garçom</th><th>Comentário</th></tr>
                 </thead>
-                <tbody>
-                  <tr><td>Maria S.</td><td>Hoje</td><td>20h00</td><td>4</td><td><span class="status status-wait">Aguardando confirmação</span></td></tr>
-                  <tr><td>João P.</td><td>Hoje</td><td>21h30</td><td>2</td><td><span class="status status-ready">Confirmada</span></td></tr>
-                </tbody>
+                <tbody id="dashAvaliacoesTbody"></tbody>
               </table>
             </div>
           </div>
@@ -1951,6 +1947,7 @@
       userAvatarEl.textContent = (identificador || "A").charAt(0).toUpperCase();
       loginScreen.classList.add("hidden");
       adminApp.classList.remove("hidden");
+      carregarDashboard();
     }
 
     async function sair() {
@@ -2681,6 +2678,142 @@
     }
 
     if (recarregarEquipeBtn) recarregarEquipeBtn.addEventListener("click", carregarEquipe);
+
+    // ---------- Dashboard com dados reais ----------
+    var dashStatus = document.getElementById("dashStatus");
+    var dashPedidosTbody = document.getElementById("dashPedidosTbody");
+    var dashAvaliacoesTbody = document.getElementById("dashAvaliacoesTbody");
+    var dashRecarregarBtn = document.getElementById("dashRecarregarBtn");
+
+    function definirValor(id, texto, dica) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = texto;
+      if (dica !== undefined) {
+        var dicaEl = document.getElementById(id + "Hint");
+        if (dicaEl) dicaEl.textContent = dica;
+      }
+    }
+
+    function linhaVazia(tbody, colunas, mensagem) {
+      var tr = document.createElement("tr");
+      var td = document.createElement("td");
+      td.colSpan = colunas;
+      td.className = "celula-sub";
+      td.textContent = mensagem;
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    }
+
+    async function carregarDashboard() {
+      if (!dashStatus) return;
+      if (!bancoConectado || !supabaseClient) {
+        dashStatus.textContent = "Conecte o banco de dados para ver os números.";
+        return;
+      }
+      if (!(await resolverRestauranteDoUsuario())) {
+        dashStatus.textContent = "Nenhum restaurante encontrado para este usuário.";
+        return;
+      }
+
+      dashStatus.textContent = "Carregando dados do restaurante...";
+      var inicioDoDia = new Date();
+      inicioDoDia.setHours(0, 0, 0, 0);
+
+      var respostas = await Promise.all([
+        supabaseClient.from("products").select("id, disponivel").eq("restaurant_id", restauranteAtualId),
+        supabaseClient.from("tables").select("id, numero").eq("restaurant_id", restauranteAtualId),
+        supabaseClient.from("orders").select("id, status, total, created_at, table_id").eq("restaurant_id", restauranteAtualId).order("created_at", { ascending: false }).limit(5),
+        supabaseClient.from("orders").select("id, total").eq("restaurant_id", restauranteAtualId).gte("created_at", inicioDoDia.toISOString()),
+        supabaseClient.from("orders").select("id, status, table_id").eq("restaurant_id", restauranteAtualId).in("status", ["novo", "em_preparo", "pronto"]),
+        supabaseClient.from("reviews").select("id, nota_prato, nota_atendimento, nota_garcom, comentario, created_at, table_id").eq("restaurant_id", restauranteAtualId).order("created_at", { ascending: false }).limit(5),
+        supabaseClient.from("reviews").select("id, nota_prato").eq("restaurant_id", restauranteAtualId)
+      ]);
+
+      var produtos = respostas[0].data || [];
+      var mesas = respostas[1].data || [];
+      var recentes = respostas[2].data || [];
+      var doDia = respostas[3].data || [];
+      var abertos = respostas[4].data || [];
+      var avaliacoesRecentes = respostas[5].data || [];
+      var todasAvaliacoes = respostas[6].data || [];
+
+      var mesasPorId = {};
+      mesas.forEach(function (m) { mesasPorId[m.id] = m.numero; });
+
+      var disponiveis = produtos.filter(function (p) { return p.disponivel !== false; }).length;
+      var ocupadas = {};
+      abertos.forEach(function (o) { if (o.table_id) ocupadas[o.table_id] = true; });
+      var totalDia = doDia.reduce(function (soma, o) { return soma + (Number(o.total) || 0); }, 0);
+      var emPreparo = abertos.filter(function (o) { return o.status === "em_preparo"; }).length;
+      var notasComida = todasAvaliacoes.map(function (a) { return a.nota_prato; }).filter(function (v) { return typeof v === "number"; });
+      var mediaComida = notasComida.length
+        ? Math.round((notasComida.reduce(function (a, b) { return a + b; }, 0) / notasComida.length) * 10) / 10
+        : null;
+
+      definirValor("dashItens", String(disponiveis), "Disponíveis de " + produtos.length);
+      definirValor("dashMesas", String(mesas.length), Object.keys(ocupadas).length + " com pedidos abertos");
+      definirValor("dashPedidos", String(doDia.length), totalDia.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) + " hoje");
+      definirValor("dashPreparo", String(emPreparo));
+      definirValor("dashAvaliacoes", String(todasAvaliacoes.length), mediaComida ? "Média da comida: " + mediaComida + "★" : "Média da comida: —");
+
+      var reservas = await supabaseClient.from("reservas").select("id, status").eq("restaurant_id", restauranteAtualId).eq("status", "pendente");
+      if (reservas.error) definirValor("dashReservas", "—", "Módulo em breve");
+      else definirValor("dashReservas", String((reservas.data || []).length), "Aguardando confirmação");
+
+      if (dashPedidosTbody) {
+        dashPedidosTbody.textContent = "";
+        if (!recentes.length) {
+          linhaVazia(dashPedidosTbody, 5, "Nenhum pedido recebido ainda.");
+        } else {
+          recentes.forEach(function (pedido) {
+            var situacao = STATUS_PEDIDO[pedido.status] || { rotulo: pedido.status, classe: "" };
+            var tr = document.createElement("tr");
+            [("#" + pedido.id.slice(0, 4).toUpperCase()),
+              (pedido.table_id && mesasPorId[pedido.table_id] ? "Mesa " + mesasPorId[pedido.table_id] : "—"),
+              Number(pedido.total).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })].forEach(function (texto) {
+              var td = document.createElement("td");
+              td.textContent = texto;
+              tr.appendChild(td);
+            });
+            var tdStatus = document.createElement("td");
+            var selo = document.createElement("span");
+            selo.className = "status " + situacao.classe;
+            selo.textContent = situacao.rotulo;
+            tdStatus.appendChild(selo);
+            tr.appendChild(tdStatus);
+            var tdHora = document.createElement("td");
+            tdHora.textContent = new Date(pedido.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+            tr.appendChild(tdHora);
+            dashPedidosTbody.appendChild(tr);
+          });
+        }
+      }
+
+      if (dashAvaliacoesTbody) {
+        dashAvaliacoesTbody.textContent = "";
+        if (!avaliacoesRecentes.length) {
+          linhaVazia(dashAvaliacoesTbody, 5, "Nenhuma avaliação recebida ainda.");
+        } else {
+          avaliacoesRecentes.forEach(function (avaliacao) {
+            var tr = document.createElement("tr");
+            [(avaliacao.table_id && mesasPorId[avaliacao.table_id] ? "Mesa " + mesasPorId[avaliacao.table_id] : "—"),
+              estrelasTexto(avaliacao.nota_prato),
+              estrelasTexto(avaliacao.nota_atendimento),
+              estrelasTexto(avaliacao.nota_garcom),
+              (avaliacao.comentario || "—")].forEach(function (texto) {
+              var td = document.createElement("td");
+              td.textContent = texto;
+              tr.appendChild(td);
+            });
+            dashAvaliacoesTbody.appendChild(tr);
+          });
+        }
+      }
+
+      dashStatus.textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + ".";
+    }
+
+    if (dashRecarregarBtn) dashRecarregarBtn.addEventListener("click", carregarDashboard);
 
     // ---------- Promoções (destaques) ----------
     var sectionPromocoes = document.getElementById("section-promocoes");
@@ -5179,6 +5312,7 @@
 
         if (chave === "dashboard") {
           sectionDashboard.classList.remove("hidden");
+          carregarDashboard();
           return;
         }
 
