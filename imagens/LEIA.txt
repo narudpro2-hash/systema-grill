@@ -1,0 +1,3 @@
+# Pasta das imagens do site
+
+Logo, fotos do carrossel, capa e imagens do cardápio.
