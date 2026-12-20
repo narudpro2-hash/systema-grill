@@ -2037,6 +2037,7 @@
       loginScreen.classList.add("hidden");
       adminApp.classList.remove("hidden");
       carregarDashboard();
+      abrirSecaoDoHash();
     }
 
     async function sair() {
@@ -5717,6 +5718,15 @@
       });
     }
 
+    // Links diretos: admin.html#pedidos, #master, #clientes... abrem a seção certa
+    function abrirSecaoDoHash() {
+      var chave = (location.hash || "").replace("#", "").trim();
+      if (!chave) return;
+      var botao = document.querySelector('.side-btn[data-section="' + chave + '"]');
+      if (botao && !botao.classList.contains("hidden")) botao.click();
+    }
+    window.addEventListener("hashchange", abrirSecaoDoHash);
+
     // Navegação lateral
     var botoes = document.querySelectorAll(".side-btn");
     botoes.forEach(function (botao) {
@@ -5726,6 +5736,7 @@
         sidebar.classList.remove("open");
 
         var chave = botao.getAttribute("data-section");
+        if (window.history && history.replaceState) history.replaceState(null, "", "#" + chave);
         [sectionDashboard, sectionProdutos, sectionModulo, sectionSeguranca, sectionPersonalizacao, sectionMaster, sectionMesas, sectionAvaliacoes, sectionQrCodes, sectionPedidos, sectionCozinha, sectionPromocoes, sectionEquipe, sectionReservas, sectionClientes].forEach(function (secao) {
           if (secao) secao.classList.add("hidden");
         });

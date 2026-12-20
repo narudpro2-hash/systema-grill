@@ -1,0 +1,30 @@
+{
+  "produto": "Narud Menu",
+  "empresa": "DN System",
+  "tipo": "cardapio digital e operacao de restaurantes (multi-cliente)",
+  "versao": "2026.12.20",
+  "cliente_piloto": "systema-grill",
+  "plataforma_mae": "DN Console",
+  "banco": {
+    "servico": "Supabase",
+    "projeto_ref": "wypwyetcmgrffzwgemhc",
+    "url": "https://wypwyetcmgrffzwgemhc.supabase.co",
+    "configuracao_publica": "supabase-config.js"
+  },
+  "paginas": {
+    "site_publico": "index.html?r=<slug>",
+    "previa_rascunho": "index.html?r=<slug>&previa=1",
+    "mesa_por_qr": "index.html?r=<slug>&mesa=<numero>",
+    "painel": "admin.html",
+    "secao_do_painel": "admin.html#<secao>"
+  },
+  "secoes_do_painel": ["dashboard", "pedidos", "cozinha", "garcons", "mesas", "produtos", "promocoes", "avaliacoes", "reservas", "clientes", "personalizacao", "qrcodes", "seguranca", "master"],
+  "areas": {
+    "master": "super_admin (DN System) - provisoria ate o DN Console assumir",
+    "restaurante": "gerente (dono do restaurante)",
+    "funcionario": "garcom, cozinha, atendimento"
+  },
+  "tabelas": ["restaurants", "categories", "products", "tables", "orders", "order_items", "reviews", "reservas", "clientes", "profiles", "admin_audit_logs", "restaurant_config_history"],
+  "funcoes_rpc": ["criar_pedido", "vincular_membro", "definir_funcao_membro", "area_atual", "restaurante_atual", "pode_gerenciar", "eh_super_admin", "funcao_atual"],
+  "documentacao": "INTEGRACAO-DN-CONSOLE.md"
+}
