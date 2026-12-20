@@ -1263,6 +1263,33 @@
           </div>
         </section>
 
+        <!-- Promoções (destaques do cardápio) -->
+        <section id="section-promocoes" class="hidden">
+          <h1>Promoções</h1>
+          <p class="lead">Marque itens como destaque: eles aparecem na aba “⭐ Destaques” do cardápio público.</p>
+
+          <div class="cards" id="promocoesCards"></div>
+
+          <div class="panel">
+            <div class="master-topo">
+              <h2>Itens do cardápio</h2>
+              <div class="acoes-linha">
+                <input id="buscaPromocoes" type="search" placeholder="Buscar item..." aria-label="Buscar item" />
+                <button class="btn-ghost" id="recarregarPromocoesBtn" type="button">↻ Atualizar</button>
+              </div>
+            </div>
+            <p class="muted" id="promocoesStatus">Abra esta tela para carregar os itens.</p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Item</th><th>Categoria</th><th>Preço</th><th>Destaque</th></tr>
+                </thead>
+                <tbody id="promocoesTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <!-- Pedidos -->
         <section id="section-pedidos" class="hidden">
           <h1>Pedidos</h1>
@@ -2478,6 +2505,110 @@
         setTimeout(function () { janela.print(); }, 600);
       });
     }
+
+    // ---------- Promoções (destaques) ----------
+    var sectionPromocoes = document.getElementById("section-promocoes");
+    var promocoesTbody = document.getElementById("promocoesTbody");
+    var promocoesStatus = document.getElementById("promocoesStatus");
+    var promocoesCards = document.getElementById("promocoesCards");
+    var buscaPromocoes = document.getElementById("buscaPromocoes");
+    var recarregarPromocoesBtn = document.getElementById("recarregarPromocoesBtn");
+    var itensPromocoes = [];
+    var categoriasPromocoes = {};
+
+    async function alternarDestaque(item) {
+      var novo = !item.destaque;
+      var resultado = await supabaseClient.from("products").update({ destaque: novo }).eq("id", item.id);
+      if (resultado.error) {
+        promocoesStatus.textContent = "Erro: " + resultado.error.message;
+        return;
+      }
+      item.destaque = novo;
+      desenharPromocoes();
+    }
+
+    function desenharPromocoes() {
+      if (!promocoesTbody) return;
+      var termo = buscaPromocoes ? buscaPromocoes.value.trim().toLowerCase() : "";
+      var lista = itensPromocoes.filter(function (item) {
+        return !termo || (item.nome || "").toLowerCase().indexOf(termo) >= 0;
+      });
+
+      promocoesTbody.textContent = "";
+      lista.forEach(function (item) {
+        var tr = document.createElement("tr");
+
+        var tdNome = document.createElement("td");
+        tdNome.textContent = item.nome + (item.disponivel === false ? " (indisponível)" : "");
+        tr.appendChild(tdNome);
+
+        var tdCategoria = document.createElement("td");
+        tdCategoria.textContent = categoriasPromocoes[item.categoria_id] || "—";
+        tr.appendChild(tdCategoria);
+
+        var tdPreco = document.createElement("td");
+        tdPreco.textContent = Number(item.preco).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        tr.appendChild(tdPreco);
+
+        var tdDestaque = document.createElement("td");
+        var botao = document.createElement("button");
+        botao.type = "button";
+        botao.className = item.destaque ? "btn-gold" : "btn-ghost";
+        botao.style.padding = "0.35rem 0.7rem";
+        botao.style.fontSize = "0.8rem";
+        botao.textContent = item.destaque ? "⭐ Em destaque" : "Destacar";
+        botao.addEventListener("click", function () { alternarDestaque(item); });
+        tdDestaque.appendChild(botao);
+        tr.appendChild(tdDestaque);
+
+        promocoesTbody.appendChild(tr);
+      });
+
+      if (promocoesCards) {
+        var emDestaque = itensPromocoes.filter(function (i) { return i.destaque; });
+        var disponiveis = itensPromocoes.filter(function (i) { return i.disponivel !== false; });
+        promocoesCards.textContent = "";
+        promocoesCards.appendChild(criarCardMetrica("Em destaque", String(emDestaque.length), "Aparecem na aba Destaques"));
+        promocoesCards.appendChild(criarCardMetrica("Disponíveis", String(disponiveis.length), "Itens ativos no cardápio"));
+        promocoesCards.appendChild(criarCardMetrica("Mostrando", String(lista.length), termo ? "Filtrado por busca" : "Todos os itens"));
+      }
+    }
+
+    async function carregarPromocoes() {
+      if (!sectionPromocoes || !promocoesTbody || !promocoesStatus) return;
+      if (!bancoConectado || !supabaseClient) {
+        promocoesStatus.textContent = "Conecte o banco de dados para ver os itens.";
+        return;
+      }
+      if (!(await resolverRestauranteDoUsuario())) {
+        promocoesStatus.textContent = "Nenhum restaurante encontrado para este usuário.";
+        return;
+      }
+
+      promocoesStatus.textContent = "Carregando itens...";
+      var resultado = await supabaseClient
+        .from("products")
+        .select("id, nome, preco, destaque, disponivel, categoria_id")
+        .eq("restaurant_id", restauranteAtualId)
+        .order("nome", { ascending: true })
+        .limit(500);
+
+      if (resultado.error) {
+        promocoesStatus.textContent = "Erro ao carregar: " + resultado.error.message;
+        return;
+      }
+
+      itensPromocoes = resultado.data || [];
+      categoriasPromocoes = {};
+      var categorias = await supabaseClient.from("categories").select("id, nome").eq("restaurant_id", restauranteAtualId);
+      (categorias.data || []).forEach(function (c) { categoriasPromocoes[c.id] = c.nome; });
+
+      promocoesStatus.textContent = itensPromocoes.length + " item(ns) no cardápio. Toque em “Destacar” para colocar na aba Destaques do site.";
+      desenharPromocoes();
+    }
+
+    if (recarregarPromocoesBtn) recarregarPromocoesBtn.addEventListener("click", carregarPromocoes);
+    if (buscaPromocoes) buscaPromocoes.addEventListener("input", desenharPromocoes);
 
     // ---------- Pedidos e Cozinha ----------
     var sectionPedidos = document.getElementById("section-pedidos");
@@ -4866,7 +4997,7 @@
         sidebar.classList.remove("open");
 
         var chave = botao.getAttribute("data-section");
-        [sectionDashboard, sectionProdutos, sectionModulo, sectionSeguranca, sectionPersonalizacao, sectionMaster, sectionMesas, sectionAvaliacoes, sectionQrCodes, sectionPedidos, sectionCozinha].forEach(function (secao) {
+        [sectionDashboard, sectionProdutos, sectionModulo, sectionSeguranca, sectionPersonalizacao, sectionMaster, sectionMesas, sectionAvaliacoes, sectionQrCodes, sectionPedidos, sectionCozinha, sectionPromocoes].forEach(function (secao) {
           if (secao) secao.classList.add("hidden");
         });
 
@@ -4926,6 +5057,12 @@
         if (chave === "cozinha" && sectionCozinha) {
           sectionCozinha.classList.remove("hidden");
           carregarPedidos("cozinha");
+          return;
+        }
+
+        if (chave === "promocoes" && sectionPromocoes) {
+          sectionPromocoes.classList.remove("hidden");
+          carregarPromocoes();
           return;
         }
 

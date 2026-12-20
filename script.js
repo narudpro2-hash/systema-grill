@@ -126,11 +126,24 @@ function renderizarCardapio(filtro) {
   menuContainer.textContent = "";
 
   let itensMostrados = 0;
-  window.CARDAPIO.forEach((categoria) => {
-    if (filtro !== "todos" && categoria.categoria !== filtro) return;
-    menuContainer.appendChild(criarCategoria(categoria));
-    itensMostrados += (categoria.itens || []).length;
-  });
+  if (filtro === "destaques") {
+    const destaques = [];
+    window.CARDAPIO.forEach((categoria) => {
+      (categoria.itens || []).forEach((item) => {
+        if (item.destaque) destaques.push(item);
+      });
+    });
+    if (destaques.length) {
+      menuContainer.appendChild(criarCategoria({ grupo: "destaques", categoria: "Destaques da casa", itens: destaques }));
+      itensMostrados = destaques.length;
+    }
+  } else {
+    window.CARDAPIO.forEach((categoria) => {
+      if (filtro !== "todos" && categoria.categoria !== filtro) return;
+      menuContainer.appendChild(criarCategoria(categoria));
+      itensMostrados += (categoria.itens || []).length;
+    });
+  }
 
   const nota = document.createElement("p");
   nota.className = "menu-note";
@@ -145,6 +158,8 @@ function criarGuias() {
   if (!filtersContainer || !window.CARDAPIO) return;
 
   const nomes = ["todos"];
+  const temDestaques = window.CARDAPIO.some((categoria) => (categoria.itens || []).some((item) => item.destaque));
+  if (temDestaques) nomes.push("destaques");
   window.CARDAPIO.forEach((categoria) => {
     if (nomes.indexOf(categoria.categoria) < 0) nomes.push(categoria.categoria);
   });
@@ -158,7 +173,7 @@ function criarGuias() {
     botao.setAttribute("role", "tab");
     botao.setAttribute("aria-selected", indice === 0 ? "true" : "false");
     botao.dataset.filter = nome;
-    botao.textContent = nome === "todos" ? "Todos" : nome;
+    botao.textContent = nome === "todos" ? "Todos" : nome === "destaques" ? "⭐ Destaques" : nome;
 
     botao.addEventListener("click", () => {
       filtersContainer.querySelectorAll(".filter-btn").forEach((b) => {
@@ -870,7 +885,7 @@ async function carregarPaginaDoBanco() {
 
     const produtos = await clientePublico
       .from("products")
-      .select("id, nome, descricao, preco, categoria_id, ordem, imagem_url")
+      .select("id, nome, descricao, preco, categoria_id, ordem, imagem_url, destaque")
       .eq("restaurant_id", restaurante.id)
       .eq("disponivel", true)
       .order("ordem", { ascending: true });
@@ -884,7 +899,7 @@ async function carregarPaginaDoBanco() {
         categoria: cat.nome,
         itens: (produtos.data || [])
           .filter((p) => p.categoria_id === cat.id)
-          .map((p) => ({ id: p.id, nome: p.nome, desc: p.descricao || "", preco: p.preco, img: p.imagem_url || "" }))
+          .map((p) => ({ id: p.id, nome: p.nome, desc: p.descricao || "", preco: p.preco, img: p.imagem_url || "", destaque: !!p.destaque }))
       }))
       .filter((cat) => cat.itens.length);
 
