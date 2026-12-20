@@ -907,6 +907,19 @@ a:focus-visible, button:focus-visible {
   }
 }
 
+/* Etiqueta da mesa (quando o cliente escaneia o QR Code) */
+.mesa-badge {
+  display: inline-block;
+  margin: 0 0 1rem;
+  padding: 0.35rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 162, 74, 0.6);
+  background: rgba(200, 162, 74, 0.14);
+  color: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
 /* Elemento escondido (usado pelo site antes de carregar os dados do banco) */
 .hidden { display: none !important; }
 

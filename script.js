@@ -300,6 +300,18 @@ async function resolverRestaurante() {
   return restaurante;
 }
 
+function mostrarMesaNaPagina() {
+  const mesa = new URLSearchParams(window.location.search).get("mesa");
+  if (!mesa || document.getElementById("mesaBadge")) return;
+  const alvo = document.querySelector(".hero-actions") || document.querySelector(".hero-content");
+  if (!alvo || !alvo.parentNode) return;
+  const chip = document.createElement("p");
+  chip.id = "mesaBadge";
+  chip.className = "mesa-badge";
+  chip.textContent = "🍽️ Você está na mesa " + mesa;
+  alvo.parentNode.insertBefore(chip, alvo);
+}
+
 function mostrarAvisoPrevia() {
   if (document.getElementById("avisoPrevia")) return;
   const barra = document.createElement("div");
@@ -566,6 +578,7 @@ async function carregarPaginaDoBanco() {
 
     aplicarIdentidade(restaurante);
     if (emPrevia) mostrarAvisoPrevia();
+    mostrarMesaNaPagina();
 
     const categorias = await clientePublico
       .from("categories")

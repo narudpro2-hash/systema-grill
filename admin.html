@@ -571,6 +571,19 @@
     .modulos-checks label { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.86rem; cursor: pointer; }
     .modulos-checks input { width: auto; }
 
+    /* QR Code das mesas */
+    .qr-caixa {
+      display: grid;
+      place-items: center;
+      padding: 1rem;
+      margin: 0.8rem 0;
+      border-radius: 12px;
+      background: #ffffff;
+    }
+    .qr-caixa img,
+    .qr-caixa canvas { display: block; max-width: 100%; height: auto; }
+    .qr-caixa .qr-erro { color: #b3261e; font-size: 0.85rem; text-align: center; }
+
     .price-edit {
       display: inline-flex;
       align-items: center;
@@ -1089,6 +1102,39 @@
           </div>
         </section>
 
+        <!-- Mesas e QR Codes -->
+        <section id="section-mesas" class="hidden">
+          <h1>Mesas e QR Codes</h1>
+          <p class="lead">Cadastre as mesas do restaurante. Cada mesa ganha um QR Code próprio para o cliente escanear e abrir o cardápio.</p>
+
+          <div class="panel" id="novaMesaPanel">
+            <h2>Nova mesa</h2>
+            <form id="novaMesaForm" class="form-grid">
+              <label class="field">Número da mesa
+                <input id="novaMesaNumero" type="number" min="1" step="1" required placeholder="Ex.: 5" />
+              </label>
+              <label class="field">Nome (opcional)
+                <input id="novaMesaNome" type="text" placeholder="Ex.: Varanda" />
+              </label>
+              <button class="btn-gold form-submit" type="submit">Adicionar mesa</button>
+            </form>
+            <p class="login-error" id="novaMesaErro" role="alert"></p>
+          </div>
+
+          <div class="panel">
+            <h2>Mesas cadastradas</h2>
+            <p class="muted" id="mesasStatus">Abra esta tela para carregar as mesas.</p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Mesa</th><th>Situação</th><th>Ações</th></tr>
+                </thead>
+                <tbody id="mesasTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <!-- Seção genérica dos módulos em construção -->
         <section id="section-modulo" class="hidden">
           <h1 id="moduloTitulo">Módulo</h1>
@@ -1461,8 +1507,25 @@
     </div>
   </div>
 
+  <!-- QR Code da mesa -->
+  <div class="calc-fundo hidden" id="qrModal">
+    <div class="calc-caixa" role="dialog" aria-modal="true" aria-label="QR Code da mesa">
+      <div class="calc-topo">
+        <h2 id="qrTitulo">QR Code da mesa</h2>
+        <button class="btn-ghost" id="qrFechar" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div class="qr-caixa" id="qrDesenho"></div>
+      <p class="muted" id="qrLink" style="word-break:break-all"></p>
+      <div class="toolbar" style="margin-bottom:0">
+        <button class="btn-gold" id="qrImprimir" type="button">🖨️ Imprimir</button>
+        <button class="btn-ghost" id="qrAbrirLink" type="button">Abrir link ↗</button>
+      </div>
+    </div>
+  </div>
+
   <script src="supabase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script>
     // =====================================================
     // Painel administrativo — login real via Supabase quando
@@ -1661,6 +1724,248 @@
       senhaInput.value = "";
       loginError.textContent = "";
       loginStatus.textContent = "";
+    }
+
+    // ---------- Mesas e QR Codes ----------
+    var sectionMesas = document.getElementById("section-mesas");
+    var mesasTbody = document.getElementById("mesasTbody");
+    var mesasStatus = document.getElementById("mesasStatus");
+    var novaMesaForm = document.getElementById("novaMesaForm");
+    var novaMesaNumero = document.getElementById("novaMesaNumero");
+    var novaMesaNome = document.getElementById("novaMesaNome");
+    var novaMesaErro = document.getElementById("novaMesaErro");
+    var qrModal = document.getElementById("qrModal");
+    var qrDesenho = document.getElementById("qrDesenho");
+    var qrTitulo = document.getElementById("qrTitulo");
+    var qrLinkEl = document.getElementById("qrLink");
+    var qrLinkAtual = "";
+    var qrImagemAtual = "";
+    var mesasCarregadas = [];
+
+    async function garantirSlugDoRestaurante() {
+      if (restauranteAtualSlug) return restauranteAtualSlug;
+      var consulta = await supabaseClient.from("restaurants").select("slug").eq("id", restauranteAtualId).single();
+      if (consulta.data) restauranteAtualSlug = consulta.data.slug;
+      return restauranteAtualSlug;
+    }
+
+    function linkDaMesa(numero) {
+      return new URL(
+        "index.html?r=" + encodeURIComponent(restauranteAtualSlug || "") + "&mesa=" + encodeURIComponent(numero),
+        window.location.href
+      ).href;
+    }
+
+    function criarBotaoAcao(rotulo, aoClicar, perigo) {
+      var botao = document.createElement("button");
+      botao.type = "button";
+      botao.className = perigo ? "btn-perigo" : "btn-ghost";
+      botao.textContent = rotulo;
+      botao.addEventListener("click", aoClicar);
+      return botao;
+    }
+
+    async function carregarMesas() {
+      if (!sectionMesas || !mesasTbody || !mesasStatus) return;
+      if (!bancoConectado || !supabaseClient) {
+        mesasStatus.textContent = "Conecte o banco de dados para gerenciar as mesas.";
+        return;
+      }
+      if (!(await resolverRestauranteDoUsuario())) {
+        mesasStatus.textContent = "Nenhum restaurante encontrado para este usuário.";
+        return;
+      }
+      await garantirSlugDoRestaurante();
+
+      var painelNova = document.getElementById("novaMesaPanel");
+      if (painelNova) painelNova.classList.toggle("hidden", areaAtual === "funcionario");
+
+      mesasStatus.textContent = "Carregando mesas...";
+      var resultado = await supabaseClient
+        .from("tables")
+        .select("id, numero, nome, ativo, qr_token")
+        .eq("restaurant_id", restauranteAtualId)
+        .order("numero", { ascending: true });
+
+      if (resultado.error) {
+        mesasStatus.textContent = "Erro ao carregar mesas: " + resultado.error.message;
+        return;
+      }
+
+      mesasCarregadas = resultado.data || [];
+      mesasTbody.textContent = "";
+
+      if (!mesasCarregadas.length) {
+        mesasStatus.textContent = "Nenhuma mesa cadastrada ainda. Adicione a primeira acima.";
+        return;
+      }
+
+      mesasCarregadas.forEach(function (mesa) {
+        var tr = document.createElement("tr");
+
+        var tdMesa = document.createElement("td");
+        var nomeEl = document.createElement("div");
+        nomeEl.className = "celula-principal";
+        nomeEl.textContent = "Mesa " + mesa.numero;
+        tdMesa.appendChild(nomeEl);
+        if (mesa.nome) {
+          var sub = document.createElement("div");
+          sub.className = "celula-sub";
+          sub.textContent = mesa.nome;
+          tdMesa.appendChild(sub);
+        }
+        tr.appendChild(tdMesa);
+
+        var tdSituacao = document.createElement("td");
+        var selo = document.createElement("span");
+        selo.className = "status " + (mesa.ativo === false ? "status-new" : "status-ready");
+        selo.textContent = mesa.ativo === false ? "Desativada" : "Ativa";
+        tdSituacao.appendChild(selo);
+        tr.appendChild(tdSituacao);
+
+        var tdAcoes = document.createElement("td");
+        var acoes = document.createElement("div");
+        acoes.className = "acoes-linha";
+        acoes.appendChild(criarBotaoAcao("QR Code", function () { abrirQrDaMesa(mesa); }));
+        acoes.appendChild(criarBotaoAcao(mesa.ativo === false ? "Ativar" : "Desativar", function () { alternarMesa(mesa); }));
+        acoes.appendChild(criarBotaoAcao("Excluir", function () { excluirMesa(mesa); }, true));
+        tdAcoes.appendChild(acoes);
+        tr.appendChild(tdAcoes);
+
+        mesasTbody.appendChild(tr);
+      });
+
+      mesasStatus.textContent = mesasCarregadas.length + " mesa(s) cadastrada(s).";
+    }
+
+    async function alternarMesa(mesa) {
+      var novoAtivo = mesa.ativo === false;
+      var atualizado = await supabaseClient.from("tables").update({ ativo: novoAtivo }).eq("id", mesa.id);
+      if (atualizado.error) {
+        mesasStatus.textContent = "Erro: " + atualizado.error.message;
+        return;
+      }
+      carregarMesas();
+    }
+
+    async function excluirMesa(mesa) {
+      if (!window.confirm("Excluir a mesa " + mesa.numero + "? O QR Code dela deixa de funcionar. As avaliações já recebidas continuam guardadas.")) return;
+      var apagado = await supabaseClient.from("tables").delete().eq("id", mesa.id);
+      if (apagado.error) {
+        mesasStatus.textContent = "Erro ao excluir: " + apagado.error.message;
+        return;
+      }
+      carregarMesas();
+    }
+
+    function abrirQrDaMesa(mesa) {
+      if (!qrModal) return;
+      var link = linkDaMesa(mesa.numero);
+      qrLinkAtual = link;
+      qrTitulo.textContent = "QR Code · Mesa " + mesa.numero;
+      qrLinkEl.textContent = link;
+      qrDesenho.textContent = "";
+      qrImagemAtual = "";
+
+      if (typeof QRCode !== "function") {
+        var aviso = document.createElement("p");
+        aviso.className = "qr-erro";
+        aviso.textContent = "Não foi possível carregar o gerador de QR Code. Verifique a internet e recarregue.";
+        qrDesenho.appendChild(aviso);
+      } else {
+        new QRCode(qrDesenho, {
+          text: link,
+          width: 220,
+          height: 220,
+          correctLevel: QRCode.CorrectLevel.M
+        });
+        var img = qrDesenho.querySelector("img");
+        var canvas = qrDesenho.querySelector("canvas");
+        qrImagemAtual = img ? img.src : (canvas ? canvas.toDataURL("image/png") : "");
+      }
+
+      qrModal.classList.remove("hidden");
+    }
+
+    function fecharQr() {
+      if (qrModal) qrModal.classList.add("hidden");
+    }
+
+    if (qrModal) {
+      qrModal.addEventListener("click", function (event) {
+        if (event.target === qrModal) fecharQr();
+      });
+    }
+    var qrFechar = document.getElementById("qrFechar");
+    if (qrFechar) qrFechar.addEventListener("click", fecharQr);
+    var qrAbrirLink = document.getElementById("qrAbrirLink");
+    if (qrAbrirLink) qrAbrirLink.addEventListener("click", function () {
+      if (qrLinkAtual) window.open(qrLinkAtual, "_blank");
+    });
+
+    var qrImprimir = document.getElementById("qrImprimir");
+    if (qrImprimir) {
+      qrImprimir.addEventListener("click", function () {
+        if (!qrImagemAtual) {
+          mesasStatus.textContent = "O QR Code ainda não foi gerado. Feche e abra de novo.";
+          return;
+        }
+        var janela = window.open("", "_blank");
+        if (!janela) {
+          mesasStatus.textContent = "O navegador bloqueou a janela de impressão. Permita pop-ups e tente de novo.";
+          return;
+        }
+        var doc = janela.document;
+        doc.title = "Placa " + qrTitulo.textContent;
+        var estilo = doc.createElement("style");
+        estilo.textContent = "body{font-family:Segoe UI,Arial,sans-serif;text-align:center;padding:40px;color:#141110} h1{font-size:22px;margin:0 0 6px} h2{font-size:18px;margin:0 0 20px;color:#8a6b18} img{width:280px;height:280px} p{font-size:14px;color:#555;margin-top:18px}";
+        doc.head.appendChild(estilo);
+        var titulo = doc.createElement("h1");
+        titulo.textContent = restauranteAtualSlug ? document.title.split("|")[0].replace("Painel · ", "").trim() : "Restaurante";
+        var subtitulo = doc.createElement("h2");
+        subtitulo.textContent = qrTitulo.textContent.replace("QR Code · ", "");
+        var imagem = doc.createElement("img");
+        imagem.src = qrImagemAtual;
+        var dica = doc.createElement("p");
+        dica.textContent = "Aponte a câmera do celular para abrir o cardápio.";
+        doc.body.appendChild(titulo);
+        doc.body.appendChild(subtitulo);
+        doc.body.appendChild(imagem);
+        doc.body.appendChild(dica);
+        janela.focus();
+        janela.print();
+      });
+    }
+
+    if (novaMesaForm) {
+      novaMesaForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        novaMesaErro.textContent = "";
+        if (!restauranteAtualId) {
+          novaMesaErro.textContent = "Abra a tela de novo antes de adicionar a mesa.";
+          return;
+        }
+        var numero = parseInt(novaMesaNumero.value, 10);
+        if (!numero || numero < 1) {
+          novaMesaErro.textContent = "Informe o número da mesa (1, 2, 3...).";
+          return;
+        }
+        var nome = novaMesaNome.value.trim();
+        var criada = await supabaseClient.from("tables").insert({
+          restaurant_id: restauranteAtualId,
+          numero: numero,
+          nome: nome || null
+        });
+        if (criada.error) {
+          novaMesaErro.textContent = criada.error.code === "23505"
+            ? "Já existe uma mesa com o número " + numero + "."
+            : "Erro ao adicionar: " + criada.error.message;
+          return;
+        }
+        novaMesaForm.reset();
+        novaMesaNumero.focus();
+        carregarMesas();
+      });
     }
 
     // ---------- Área de acesso (papéis) ----------
@@ -3806,7 +4111,7 @@
         sidebar.classList.remove("open");
 
         var chave = botao.getAttribute("data-section");
-        [sectionDashboard, sectionProdutos, sectionModulo, sectionSeguranca, sectionPersonalizacao, sectionMaster].forEach(function (secao) {
+        [sectionDashboard, sectionProdutos, sectionModulo, sectionSeguranca, sectionPersonalizacao, sectionMaster, sectionMesas].forEach(function (secao) {
           if (secao) secao.classList.add("hidden");
         });
 
@@ -3836,6 +4141,12 @@
         if (chave === "master" && sectionMaster && areaAtual === "master") {
           sectionMaster.classList.remove("hidden");
           carregarMaster();
+          return;
+        }
+
+        if (chave === "mesas" && sectionMesas) {
+          sectionMesas.classList.remove("hidden");
+          carregarMesas();
           return;
         }
 
