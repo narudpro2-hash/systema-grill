@@ -1009,7 +1009,7 @@
           <button class="side-btn active" type="button" data-section="dashboard"><span class="icon">📊</span>Dashboard</button>
           <button class="side-btn" type="button" data-section="pedidos"><span class="icon">🧾</span>Pedidos</button>
           <button class="side-btn" type="button" data-section="cozinha"><span class="icon">👨‍🍳</span>Cozinha</button>
-          <button class="side-btn" type="button" data-section="garcons"><span class="icon">🍽️</span>Garçons</button>
+          <button class="side-btn" type="button" data-section="garcons"><span class="icon">🧑‍🍳</span>Equipe</button>
           <button class="side-btn" type="button" data-section="mesas"><span class="icon">🪑</span>Mesas e comandas</button>
 
           <p class="menu-grupo">Cardápio</p>
@@ -1260,6 +1260,48 @@
             </div>
             <p class="muted" id="qrcodesStatus">Abra esta tela para carregar os QR Codes.</p>
             <div class="qr-grade" id="qrGrade"></div>
+          </div>
+        </section>
+
+        <!-- Equipe do restaurante -->
+        <section id="section-equipe" class="hidden">
+          <h1>Equipe</h1>
+          <p class="lead">Quem trabalha no restaurante e o que cada um pode fazer.</p>
+
+          <div class="panel" id="vincularMembroPanel">
+            <h2>Adicionar membro</h2>
+            <p class="muted">A pessoa precisa ter uma conta criada no login. Digite o e-mail dela.</p>
+            <form id="vincularMembroForm" class="form-grid">
+              <label class="field">E-mail da conta
+                <input id="membroEmail" type="email" placeholder="pessoa@exemplo.com" required />
+              </label>
+              <label class="field">Função
+                <select id="membroFuncao">
+                  <option value="garcom">Garçom</option>
+                  <option value="cozinha">Cozinha</option>
+                  <option value="atendimento">Atendimento</option>
+                  <option value="gerente">Gerente</option>
+                </select>
+              </label>
+              <button class="btn-gold form-submit" type="submit">Vincular à equipe</button>
+            </form>
+            <p class="login-error" id="membroErro" role="alert"></p>
+          </div>
+
+          <div class="panel">
+            <div class="master-topo">
+              <h2>Membros</h2>
+              <button class="btn-ghost" id="recarregarEquipeBtn" type="button">↻ Atualizar</button>
+            </div>
+            <p class="muted" id="equipeStatus">Abra esta tela para carregar a equipe.</p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Membro</th><th>Função</th><th>Situação</th><th>Ações</th></tr>
+                </thead>
+                <tbody id="equipeTbody"></tbody>
+              </table>
+            </div>
           </div>
         </section>
 
@@ -2506,6 +2548,140 @@
       });
     }
 
+    // ---------- Equipe ----------
+    var sectionEquipe = document.getElementById("section-equipe");
+    var equipeTbody = document.getElementById("equipeTbody");
+    var equipeStatus = document.getElementById("equipeStatus");
+    var membroErro = document.getElementById("membroErro");
+    var vincularMembroForm = document.getElementById("vincularMembroForm");
+    var recarregarEquipeBtn = document.getElementById("recarregarEquipeBtn");
+    var FUNCOES_EQUIPE = { gerente: "Gerente", garcom: "Garçom", cozinha: "Cozinha", atendimento: "Atendimento" };
+
+    async function atualizarMembro(perfilId, funcao, ativo) {
+      var resposta = await supabaseClient.rpc("definir_funcao_membro", {
+        p_profile: perfilId,
+        p_role: funcao,
+        p_ativo: ativo
+      });
+      if (resposta.error) {
+        equipeStatus.textContent = "Erro: " + resposta.error.message;
+        return;
+      }
+      equipeStatus.textContent = resposta.data || "Atualizado ✅";
+      carregarEquipe();
+    }
+
+    async function carregarEquipe() {
+      if (!sectionEquipe || !equipeTbody || !equipeStatus) return;
+      if (!bancoConectado || !supabaseClient) {
+        equipeStatus.textContent = "Conecte o banco de dados para ver a equipe.";
+        return;
+      }
+      if (!(await resolverRestauranteDoUsuario())) {
+        equipeStatus.textContent = "Nenhum restaurante encontrado para este usuário.";
+        return;
+      }
+
+      var painelVincular = document.getElementById("vincularMembroPanel");
+      if (painelVincular) painelVincular.classList.toggle("hidden", areaAtual === "funcionario");
+
+      equipeStatus.textContent = "Carregando equipe...";
+      var resultado = await supabaseClient
+        .from("profiles")
+        .select("id, email, nome, role, ativo")
+        .eq("restaurant_id", restauranteAtualId)
+        .order("email", { ascending: true });
+
+      if (resultado.error) {
+        equipeStatus.textContent = "Erro ao carregar: " + resultado.error.message;
+        return;
+      }
+
+      var membros = resultado.data || [];
+      equipeTbody.textContent = "";
+
+      if (!membros.length) {
+        equipeStatus.textContent = "Nenhum membro vinculado ainda. Use o formulário acima para ligar a primeira conta.";
+        return;
+      }
+
+      membros.forEach(function (membro) {
+        var tr = document.createElement("tr");
+
+        var tdMembro = document.createElement("td");
+        var nomeEl = document.createElement("div");
+        nomeEl.className = "celula-principal";
+        nomeEl.textContent = membro.email;
+        tdMembro.appendChild(nomeEl);
+        if (membro.nome) {
+          var sub = document.createElement("div");
+          sub.className = "celula-sub";
+          sub.textContent = membro.nome;
+          tdMembro.appendChild(sub);
+        }
+        tr.appendChild(tdMembro);
+
+        var tdFuncao = document.createElement("td");
+        var select = document.createElement("select");
+        select.setAttribute("aria-label", "Função de " + membro.email);
+        Object.keys(FUNCOES_EQUIPE).forEach(function (chave) {
+          var op = document.createElement("option");
+          op.value = chave;
+          op.textContent = FUNCOES_EQUIPE[chave];
+          if (chave === membro.role) op.selected = true;
+          select.appendChild(op);
+        });
+        tdFuncao.appendChild(select);
+        tr.appendChild(tdFuncao);
+
+        var tdSituacao = document.createElement("td");
+        var selo = document.createElement("span");
+        selo.className = "status " + (membro.ativo === false ? "status-new" : "status-ready");
+        selo.textContent = membro.ativo === false ? "Desativado" : "Ativo";
+        tdSituacao.appendChild(selo);
+        tr.appendChild(tdSituacao);
+
+        var tdAcoes = document.createElement("td");
+        var acoes = document.createElement("div");
+        acoes.className = "acoes-linha";
+        acoes.appendChild(criarBotaoAcao("Salvar função", function () {
+          atualizarMembro(membro.id, select.value, membro.ativo !== false);
+        }));
+        acoes.appendChild(criarBotaoAcao(membro.ativo === false ? "Ativar" : "Desativar", function () {
+          atualizarMembro(membro.id, select.value, membro.ativo === false);
+        }, membro.ativo !== false));
+        tdAcoes.appendChild(acoes);
+        tr.appendChild(tdAcoes);
+
+        equipeTbody.appendChild(tr);
+      });
+
+      equipeStatus.textContent = membros.length + " membro(s) na equipe.";
+    }
+
+    if (vincularMembroForm) {
+      vincularMembroForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        membroErro.textContent = "";
+        var email = document.getElementById("membroEmail").value.trim();
+        var funcao = document.getElementById("membroFuncao").value;
+        if (!email) {
+          membroErro.textContent = "Digite o e-mail da conta.";
+          return;
+        }
+        var resposta = await supabaseClient.rpc("vincular_membro", { p_email: email, p_role: funcao });
+        if (resposta.error) {
+          membroErro.textContent = resposta.error.message;
+          return;
+        }
+        vincularMembroForm.reset();
+        equipeStatus.textContent = resposta.data || "Membro vinculado ✅";
+        carregarEquipe();
+      });
+    }
+
+    if (recarregarEquipeBtn) recarregarEquipeBtn.addEventListener("click", carregarEquipe);
+
     // ---------- Promoções (destaques) ----------
     var sectionPromocoes = document.getElementById("section-promocoes");
     var promocoesTbody = document.getElementById("promocoesTbody");
@@ -2859,7 +3035,7 @@
     var secoesPorArea = {
       master: null,        // vê tudo
       restaurante: ["dashboard", "pedidos", "cozinha", "garcons", "mesas", "produtos", "promocoes", "avaliacoes", "reservas", "clientes", "personalizacao", "qrcodes", "seguranca"],
-      funcionario: ["dashboard", "pedidos", "cozinha", "garcons", "mesas", "seguranca"]
+      funcionario: ["dashboard", "pedidos", "cozinha", "mesas", "seguranca"]
     };
 
     function areaDoPapel(papel) {
@@ -4997,7 +5173,7 @@
         sidebar.classList.remove("open");
 
         var chave = botao.getAttribute("data-section");
-        [sectionDashboard, sectionProdutos, sectionModulo, sectionSeguranca, sectionPersonalizacao, sectionMaster, sectionMesas, sectionAvaliacoes, sectionQrCodes, sectionPedidos, sectionCozinha, sectionPromocoes].forEach(function (secao) {
+        [sectionDashboard, sectionProdutos, sectionModulo, sectionSeguranca, sectionPersonalizacao, sectionMaster, sectionMesas, sectionAvaliacoes, sectionQrCodes, sectionPedidos, sectionCozinha, sectionPromocoes, sectionEquipe].forEach(function (secao) {
           if (secao) secao.classList.add("hidden");
         });
 
@@ -5063,6 +5239,12 @@
         if (chave === "promocoes" && sectionPromocoes) {
           sectionPromocoes.classList.remove("hidden");
           carregarPromocoes();
+          return;
+        }
+
+        if (chave === "garcons" && sectionEquipe) {
+          sectionEquipe.classList.remove("hidden");
+          carregarEquipe();
           return;
         }
 
