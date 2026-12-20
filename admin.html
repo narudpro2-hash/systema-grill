@@ -3562,6 +3562,26 @@
     if (recarregarCozinhaBtn) recarregarCozinhaBtn.addEventListener("click", function () { carregarPedidos("cozinha"); });
     if (filtroStatusPedido) filtroStatusPedido.addEventListener("change", function () { carregarPedidos("pedidos"); });
 
+    // Atualização automática: enquanto a tela estiver aberta, recarrega a cada 30 s
+    var timerPedidos = null;
+    function pararAutoPedidos() {
+      if (timerPedidos) {
+        clearInterval(timerPedidos);
+        timerPedidos = null;
+      }
+    }
+    function iniciarAutoPedidos(destino) {
+      pararAutoPedidos();
+      timerPedidos = setInterval(function () {
+        var secao = destino === "cozinha" ? sectionCozinha : sectionPedidos;
+        if (secao && !secao.classList.contains("hidden")) {
+          carregarPedidos(destino);
+        } else {
+          pararAutoPedidos();
+        }
+      }, 30000);
+    }
+
     // ---------- Área de acesso (papéis) ----------
     var areaChip = document.getElementById("areaChip");
     var areaAtual = null;
@@ -5761,12 +5781,14 @@
         if (chave === "pedidos" && sectionPedidos) {
           sectionPedidos.classList.remove("hidden");
           carregarPedidos("pedidos");
+          iniciarAutoPedidos("pedidos");
           return;
         }
 
         if (chave === "cozinha" && sectionCozinha) {
           sectionCozinha.classList.remove("hidden");
           carregarPedidos("cozinha");
+          iniciarAutoPedidos("cozinha");
           return;
         }
 
