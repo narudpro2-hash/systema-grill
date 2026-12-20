@@ -1,0 +1,3853 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Administrativo | Narud Menu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f0d0b;
+      --surface: #1a1614;
+      --surface-2: #24201c;
+      --text: #f7f2ea;
+      --muted: #b7ab9c;
+      --gold: #d4af37;
+      --gold-dark: #a8831d;
+      --amber: #f0d78c;
+      --red: #e05252;
+      --wait: #ffb347;
+      --ready: #25d366;
+      --border: rgba(255, 255, 255, 0.09);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, .logo-text { font-family: "Oswald", "Segoe UI", sans-serif; }
+    button { font-family: inherit; }
+    a { color: inherit; }
+
+    .hidden { display: none !important; }
+
+    /* ============ Tela de login (protótipo) ============ */
+    .login-wrap {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+      background:
+        radial-gradient(560px 300px at 85% 5%, rgba(212, 175, 55, 0.16), transparent 62%),
+        radial-gradient(480px 300px at 8% 95%, rgba(242, 187, 71, 0.08), transparent 62%),
+        var(--bg);
+    }
+
+    .login-card {
+      width: min(420px, 100%);
+      padding: 2.2rem 2rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      text-align: center;
+    }
+
+    .login-logo {
+      font-family: "Oswald", sans-serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .login-logo .gold { color: var(--gold); }
+    .login-card h1 { font-size: 1.15rem; font-weight: 600; margin: 0.4rem 0 0.35rem; }
+    .login-card .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+
+    .field { text-align: left; margin-bottom: 0.95rem; }
+    .field label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.35rem; }
+    .field input {
+      width: 100%;
+      padding: 0.75rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .field input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+    .btn-gold {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+      color: #161205;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-gold:hover { transform: translateY(-1px); box-shadow: 0 10px 22px rgba(212, 175, 55, 0.3); }
+
+    .demo-hint {
+      margin-top: 1rem;
+      padding: 0.7rem 0.9rem;
+      border: 1px dashed rgba(212, 175, 55, 0.5);
+      border-radius: 10px;
+      background: rgba(212, 175, 55, 0.07);
+      font-size: 0.82rem;
+      color: var(--amber);
+      line-height: 1.5;
+    }
+
+    .login-error { color: var(--red); font-size: 0.85rem; margin-top: 0.7rem; min-height: 1.1em; }
+    .login-status { color: var(--ready); font-size: 0.85rem; margin-top: 0.35rem; min-height: 1.1em; }
+
+    .password-wrap { position: relative; }
+    .password-wrap input { padding-right: 4.4rem; }
+    .toggle-senha {
+      position: absolute;
+      top: 50%;
+      right: 6px;
+      transform: translateY(-50%);
+      padding: 0.35rem 0.55rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .toggle-senha:hover { color: var(--text); }
+
+    .forgot-row { text-align: right; margin: -0.4rem 0 0.9rem; }
+    .link-btn {
+      padding: 0;
+      border: none;
+      background: none;
+      color: var(--gold);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .link-btn:hover { text-decoration: underline; }
+
+    /* ============ Layout do painel ============ */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      padding: 0.7rem 1.25rem;
+      background: rgba(15, 13, 11, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      color: #f7f2ea;
+    }
+    .topbar::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.55), transparent);
+    }
+
+    /* Tema claro do painel (chave no dashboard) */
+    body.painel-claro {
+      --bg: #f7f4ee;
+      --surface: #ffffff;
+      --surface-2: #efeae0;
+      --text: #1c1813;
+      --muted: #6f655a;
+      --gold: #b8912f;
+      --gold-dark: #8a6b18;
+      --amber: #8a6b18;
+      --border: rgba(28, 24, 19, 0.12);
+    }
+    body.painel-claro .sidebar { background: linear-gradient(180deg, #ffffff, #f2ede3); }
+    body.painel-claro .login-card { box-shadow: 0 24px 60px rgba(28, 24, 19, 0.15); }
+    body.painel-claro .switch .slider { background: #d8cfc0; }
+    body.painel-claro .status-new { color: #a3231c; }
+    body.painel-claro .status-prep { color: #9a5b00; }
+    body.painel-claro .status-ready { color: #117a3d; }
+    body.painel-claro .status-wait { color: #8a6b18; }
+
+    .topbar .logo-text {
+      font-size: 1.12rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      white-space: nowrap;
+    }
+    .topbar .logo-text .gold { color: var(--gold); }
+
+    .logo-btn {
+      border: 0;
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      cursor: pointer;
+    }
+    .logo-btn:hover { color: var(--amber); }
+
+    .badge-proto {
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid rgba(37, 211, 102, 0.42);
+      background: rgba(37, 211, 102, 0.1);
+      color: #7ee2a8;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .topbar-spacer { flex: 1; }
+
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .user-avatar {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+      color: #161205;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    .btn-ghost {
+      padding: 0.5rem 0.95rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-ghost:hover { border-color: rgba(212, 175, 55, 0.55); }
+
+    .layout { display: flex; align-items: flex-start; }
+
+    /* Menu lateral */
+    .sidebar {
+      position: sticky;
+      top: 57px;
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      width: 236px;
+      min-height: calc(100vh - 57px);
+      max-height: calc(100vh - 57px);
+      overflow-y: auto;
+      padding: 1rem 0.75rem;
+      border-right: 1px solid var(--border);
+      background: linear-gradient(180deg, #16120f, #100e0c);
+    }
+
+    .sidebar nav { display: grid; gap: 0.25rem; }
+
+    .menu-grupo {
+      margin: 0.9rem 0 0.2rem;
+      padding: 0 0.8rem;
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      opacity: 0.65;
+    }
+    .menu-grupo:first-child { margin-top: 0; }
+
+    .side-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      width: 100%;
+      padding: 0.7rem 0.8rem;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .side-btn:hover { background: var(--surface-2); color: var(--text); }
+    .side-btn.active {
+      background: linear-gradient(90deg, rgba(212, 175, 55, 0.2), rgba(212, 175, 55, 0.04));
+      border-color: rgba(212, 175, 55, 0.4);
+      color: var(--amber);
+      font-weight: 600;
+      box-shadow: inset 3px 0 0 var(--gold);
+    }
+    .side-btn .icon { font-size: 1.05rem; flex: none; width: 1.45rem; text-align: center; }
+
+    /* Conta no rodapé do menu lateral */
+    .sidebar-conta {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: auto;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+    .sidebar-conta .user-chip { flex: 1; min-width: 0; }
+    .sidebar-conta .user-name { overflow: hidden; text-overflow: ellipsis; }
+
+    /* Barra inferior: só aparece no celular */
+    .barra-inferior { display: none; }
+
+    /* Calculadora */
+    .calc-fundo {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: grid;
+      place-items: center;
+      padding: 1rem;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(3px);
+    }
+    .calc-caixa {
+      width: min(320px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .calc-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem; }
+    .calc-topo h2 { font-size: 1rem; }
+    .calc-tela {
+      width: 100%;
+      margin-bottom: 0.7rem;
+      padding: 0.8rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1.6rem;
+      text-align: right;
+      font-weight: 600;
+    }
+    .calc-teclas {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.45rem;
+    }
+    .calc-btn {
+      padding: 0.8rem 0;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .calc-btn:active { transform: scale(0.97); }
+    .calc-funcao { color: var(--amber); }
+    .calc-igual {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #141110;
+      grid-row: span 2;
+    }
+
+    .sidebar-note {
+      margin-top: 1.2rem;
+      padding: 0.8rem;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Conteúdo */
+    .content {
+      flex: 1;
+      min-width: 0;
+      padding: 1.6rem 1.5rem 3rem;
+    }
+
+    .content h1 { font-size: 1.55rem; text-transform: uppercase; letter-spacing: 0.02em; }
+    .content .lead { color: var(--muted); font-size: 0.92rem; margin: 0.3rem 0 1.4rem; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.6rem;
+    }
+
+    .card {
+      padding: 1.05rem 1.15rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .card .label { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+    .card .value { font-family: "Oswald", sans-serif; font-size: 1.9rem; font-weight: 700; margin-top: 0.15rem; }
+    .card .hint { font-size: 0.76rem; color: var(--muted); margin-top: 0.15rem; }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem 1.25rem;
+      margin-bottom: 1.2rem;
+    }
+    .panel h2 { font-size: 1.05rem; font-family: "Inter", sans-serif; font-weight: 700; margin-bottom: 0.9rem; }
+    .panel p { color: var(--muted); font-size: 0.92rem; line-height: 1.6; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 560px; }
+    th, td { padding: 0.65rem 0.6rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .status {
+      display: inline-block;
+      padding: 0.18rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .status-new { background: rgba(224, 82, 82, 0.16); color: #ff8a8a; }
+    .status-prep { background: rgba(255, 179, 71, 0.16); color: var(--wait); }
+    .status-ready { background: rgba(37, 211, 102, 0.16); color: var(--ready); }
+    .status-wait { background: rgba(212, 175, 55, 0.16); color: var(--amber); }
+
+    .menu-toggle-btn { display: none; }
+
+    .assinatura {
+      margin-top: 1.1rem;
+      font-size: 0.76rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      opacity: 0.8;
+    }
+
+    /* Formulário e tabela de produtos */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.8rem 1rem;
+      align-items: end;
+    }
+    .field-wide { grid-column: 1 / -1; }
+    .field select,
+    .toolbar input,
+    .toolbar select,
+    .price-edit input {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+      font-family: inherit;
+    }
+    .field select:focus-visible,
+    .toolbar input:focus-visible,
+    .price-edit input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+    .field textarea {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+      font-family: inherit;
+      resize: vertical;
+    }
+    .field textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+    .form-submit { width: auto; justify-self: start; padding: 0.7rem 1.4rem; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-bottom: 0.9rem;
+    }
+    .toolbar input { flex: 1 1 200px; }
+    .toolbar select { flex: 0 1 220px; }
+
+    .muted { color: var(--muted); font-size: 0.88rem; margin-bottom: 0.9rem; }
+
+    /* Histórico de versões da página */
+    .historico-lista { display: grid; gap: 0.6rem; }
+    .historico-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 0.9rem;
+      padding: 0.7rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+    }
+    .historico-item.atual { border-color: rgba(212, 175, 55, 0.55); }
+    .historico-info { flex: 1 1 180px; min-width: 0; }
+    .historico-versao { font-weight: 600; font-size: 0.92rem; }
+    .historico-versao .selo {
+      margin-left: 0.4rem;
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      background: rgba(212, 175, 55, 0.18);
+      color: var(--amber);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .historico-meta { color: var(--muted); font-size: 0.78rem; margin-top: 0.1rem; }
+    .historico-restaurar { padding: 0.4rem 0.75rem; font-size: 0.8rem; }
+    body.painel-claro .historico-item { background: var(--surface-2); }
+
+    /* Área master: clientes da plataforma */
+    .master-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+    .master-topo h2 { margin-bottom: 0; flex: 1 1 auto; }
+    .master-topo .acoes-linha { flex-wrap: wrap; }
+    .celula-principal { font-weight: 600; }
+    .celula-sub { color: var(--muted); font-size: 0.76rem; margin-top: 0.1rem; }
+    .acoes-linha { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .acoes-linha .btn-ghost,
+    .btn-perigo { padding: 0.32rem 0.55rem; font-size: 0.76rem; }
+    .btn-perigo {
+      border-radius: 10px;
+      border: 1px solid rgba(224, 82, 82, 0.4);
+      background: transparent;
+      color: #e06a6a;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-perigo:hover { background: rgba(224, 82, 82, 0.12); }
+    body.painel-claro .btn-perigo { color: #a3231c; }
+    .auditoria-lista { display: grid; gap: 0.45rem; max-height: 340px; overflow-y: auto; }
+    .auditoria-item { padding: 0.55rem 0.7rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+    .auditoria-acao { font-size: 0.86rem; font-weight: 600; }
+    .auditoria-meta { font-size: 0.74rem; color: var(--muted); margin-top: 0.1rem; }
+    body.painel-claro .auditoria-item { background: var(--surface-2); }
+    .calc-caixa.modal-largo { width: min(520px, 100%); max-height: 90vh; overflow-y: auto; }
+    .field-rotulo { display: block; margin-bottom: 0.35rem; font-size: 0.82rem; color: var(--muted); }
+    .modulos-checks { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+    .modulos-checks label { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.86rem; cursor: pointer; }
+    .modulos-checks input { width: auto; }
+
+    .price-edit {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .price-edit span { color: var(--muted); font-size: 0.82rem; }
+    .price-edit input {
+      width: 92px;
+      padding: 0.45rem 0.55rem;
+      text-align: right;
+    }
+    .price-edit button {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      background: rgba(212, 175, 55, 0.14);
+      color: var(--amber);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .price-edit button:hover { background: rgba(212, 175, 55, 0.26); }
+
+    .switch { position: relative; display: inline-block; width: 46px; height: 26px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #3a332c;
+      border-radius: 999px;
+      transition: background 0.2s ease;
+    }
+    .switch .slider::before {
+      content: "";
+      position: absolute;
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s ease;
+    }
+    .switch input:checked + .slider { background: var(--ready); }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
+    .switch input:focus-visible + .slider { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .item-nome { font-weight: 600; }
+    .item-desc { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 0.1rem; }
+
+    .acao-btn {
+      border: 1px solid var(--border);
+      background: transparent;
+      border-radius: 8px;
+      padding: 0.25rem 0.45rem;
+      cursor: pointer;
+      margin-right: 0.3rem;
+    }
+    .acao-btn:hover { background: rgba(212, 175, 55, 0.14); }
+
+    .item-foto {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-right: 0.5rem;
+      vertical-align: middle;
+    }
+
+    /* Atalhos e tema rápido do dashboard */
+    .tema-rapido {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0 0 1rem;
+      padding: 0.7rem 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    .tema-rapido-rotulo { font-size: 0.82rem; color: var(--muted); }
+    .topbar .tema-rapido {
+      margin: 0 0 0 auto;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+    .tema-opcao {
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .tema-opcao:hover { border-color: rgba(212, 175, 55, 0.55); }
+    .tema-opcao.ativo {
+      background: rgba(212, 175, 55, 0.18);
+      border-color: rgba(212, 175, 55, 0.6);
+      color: var(--amber);
+    }
+
+    .atalhos {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.2rem;
+    }
+    .atalho {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .atalho:hover { border-color: rgba(212, 175, 55, 0.6); background: rgba(212, 175, 55, 0.1); }
+    .atalho-novo {
+      background: rgba(212, 175, 55, 0.16);
+      border-color: rgba(212, 175, 55, 0.55);
+      color: var(--amber);
+    }
+
+    /* Cartões do dashboard mais visuais */
+    .card {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(160deg, var(--surface-2), var(--surface));
+      border-radius: 14px;
+      padding: 1rem 1.1rem 0.95rem;
+      border: 1px solid var(--border);
+    }
+    .card::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--gold);
+      opacity: 0.75;
+    }
+    .card .label { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .card .value { font-size: 2rem; line-height: 1.1; color: var(--amber); margin: 0.15rem 0; }
+    .card .hint { font-size: 0.72rem; opacity: 0.55; }
+
+    /* Área de acesso e segurança */
+    .area-chip {
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      background: rgba(212, 175, 55, 0.08);
+      color: var(--amber);
+      white-space: nowrap;
+    }
+    #mfaQr { background: #fff; padding: 8px; border-radius: 12px; display: block; margin: 0.6rem 0; }
+    #mfaSecret { font-size: 0.85rem; word-break: break-all; }
+    #mfaFatoresLista { margin: 0.4rem 0 1rem; padding-left: 1.2rem; color: var(--muted); }
+    #mfaFatoresLista li { margin-bottom: 0.3rem; }
+    #section-seguranca code {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 0.15rem 0.4rem;
+      border-radius: 6px;
+    }
+
+    /* ============ Responsivo ============ */
+    @media (max-width: 860px) {
+      .layout { display: block; }
+      .sidebar {
+        position: fixed;
+        top: 57px;
+        left: 0;
+        bottom: 0;
+        z-index: 35;
+        max-height: none;
+        padding-bottom: 4.5rem;
+        transform: translateX(-105%);
+        transition: transform 0.22s ease;
+        box-shadow: 18px 0 40px rgba(0, 0, 0, 0.45);
+        overflow-y: auto;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .content { padding: 1.25rem 1rem 5.5rem; }
+
+      /* Barra inferior do celular */
+      .barra-inferior {
+        display: flex;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 40;
+        gap: 0.25rem;
+        padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
+        background: rgba(15, 13, 11, 0.97);
+        border-top: 1px solid var(--border);
+        backdrop-filter: blur(8px);
+      }
+      .barra-btn {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.15rem;
+        padding: 0.4rem 0.3rem;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: #b7ab9c;
+        font-size: 0.68rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .barra-btn span { font-size: 1.1rem; line-height: 1; }
+      .barra-btn:active { background: rgba(255, 255, 255, 0.08); }
+      .barra-mais span {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: var(--gold);
+        color: #141110;
+      }
+      body.painel-claro .barra-inferior { background: rgba(15, 13, 11, 0.97); }
+
+      /* Ajustes finos para celular */
+      .topbar {
+        flex-wrap: wrap;
+        gap: 0.45rem 0.6rem;
+        padding: 0.55rem 0.75rem;
+      }
+      .topbar .logo-text { font-size: 1rem; }
+      .badge-proto,
+      .area-chip {
+        font-size: 0.62rem;
+        padding: 0.15rem 0.45rem;
+        letter-spacing: 0.04em;
+      }
+      .content h1 { font-size: 1.35rem; }
+      .content .lead { font-size: 0.92rem; }
+      .panel { padding: 1rem 0.9rem; }
+      .panel h2 { font-size: 1.05rem; }
+      .table-wrap { -webkit-overflow-scrolling: touch; }
+      .content table { font-size: 0.82rem; }
+      .price-edit input { width: 74px; }
+      .side-btn { padding: 0.75rem 0.8rem; }
+      .acao-btn { padding: 0.35rem 0.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============ Tela de login demonstrativa ============ -->
+  <div class="login-wrap" id="loginScreen">
+    <div class="login-card">
+      <div class="login-logo">Narud<span class="gold"> Menu</span></div>
+      <h1>Painel Administrativo</h1>
+      <p class="subtitle">Área restrita à equipe do restaurante.</p>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="email">E-mail</label>
+          <input id="email" type="email" placeholder="nome@restaurante.com" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="senha">Senha</label>
+          <div class="password-wrap">
+            <input id="senha" type="password" placeholder="Sua senha" autocomplete="current-password" required />
+            <button class="toggle-senha" id="toggleSenha" type="button" aria-label="Mostrar senha">👁️ Mostrar</button>
+          </div>
+        </div>
+        <div class="forgot-row">
+          <button class="link-btn" id="forgotBtn" type="button">Esqueci minha senha</button>
+        </div>
+        <button class="btn-gold" type="submit">Entrar</button>
+        <p class="login-error" id="loginError" role="alert"></p>
+        <p class="login-status" id="loginStatus" role="status"></p>
+      </form>
+
+      <!-- Verificação em duas etapas (só aparece se a conta tiver 2FA ativado) -->
+      <form id="mfaForm" class="hidden" novalidate>
+        <p class="login-status">Verificação em duas etapas: digite o código de 6 dígitos do aplicativo autenticador.</p>
+        <div class="field">
+          <label for="mfaCode">Código</label>
+          <input id="mfaCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" required />
+        </div>
+        <button class="btn-gold" type="submit">Confirmar código</button>
+        <p class="login-error" id="mfaError" role="alert"></p>
+        <button class="link-btn" id="mfaCancelar" type="button">Cancelar e sair</button>
+      </form>
+
+      <p class="demo-hint" id="demoHint">
+        <strong>Modo demonstração:</strong> o banco de dados ainda não foi conectado, então
+        este login ainda <strong>não protege nada</strong>. Use qualquer e-mail
+        (ex.: <strong>admin@systemagrill.com</strong>) e uma senha com 4+ caracteres.
+        Quando o Supabase for conectado, este aviso some e o login vira real.
+      </p>
+      <p class="assinatura">Narud Menu · Um produto DN System</p>
+    </div>
+  </div>
+
+  <!-- ============ Painel (aparece após o login) ============ -->
+  <div id="adminApp" class="hidden">
+    <header class="topbar">
+      <button class="logo-text logo-btn" id="marcaTopo" type="button" title="Ir para o início">Narud<span class="gold">Menu</span></button>
+      <span class="badge-proto" id="badgeModo">Protótipo</span>
+      <span class="area-chip hidden" id="areaChip"></span>
+      <div class="tema-rapido" title="Alternar tema claro/escuro">
+        <span aria-hidden="true">☀️</span>
+        <label class="switch">
+          <input id="temaSwitch" type="checkbox" aria-label="Tema escuro do painel" />
+          <span class="slider"></span>
+        </label>
+        <span aria-hidden="true">🌙</span>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar" id="sidebar">
+        <nav aria-label="Seções do painel">
+          <p class="menu-grupo menu-master hidden">Plataforma</p>
+          <button class="side-btn menu-master hidden" type="button" data-section="master"><span class="icon">🏢</span>Clientes (master)</button>
+
+          <p class="menu-grupo">Operação</p>
+          <button class="side-btn active" type="button" data-section="dashboard"><span class="icon">📊</span>Dashboard</button>
+          <button class="side-btn" type="button" data-section="pedidos"><span class="icon">🧾</span>Pedidos</button>
+          <button class="side-btn" type="button" data-section="cozinha"><span class="icon">👨‍🍳</span>Cozinha</button>
+          <button class="side-btn" type="button" data-section="garcons"><span class="icon">🍽️</span>Garçons</button>
+          <button class="side-btn" type="button" data-section="mesas"><span class="icon">🪑</span>Mesas e comandas</button>
+
+          <p class="menu-grupo">Cardápio</p>
+          <button class="side-btn" type="button" data-section="produtos"><span class="icon">🍖</span>Produtos e cardápio</button>
+          <button class="side-btn" type="button" data-section="promocoes"><span class="icon">🎁</span>Promoções</button>
+          <button class="side-btn" type="button" data-section="avaliacoes"><span class="icon">⭐</span>Avaliações</button>
+
+          <p class="menu-grupo">Clientes</p>
+          <button class="side-btn" type="button" data-section="reservas"><span class="icon">📅</span>Reservas</button>
+          <button class="side-btn" type="button" data-section="clientes"><span class="icon">👥</span>Clientes</button>
+
+          <p class="menu-grupo">Página pública</p>
+          <button class="side-btn" type="button" data-section="personalizacao"><span class="icon">🎨</span>Personalização</button>
+          <button class="side-btn" type="button" data-section="qrcodes"><span class="icon">🔳</span>QR Codes das mesas</button>
+
+          <p class="menu-grupo">Conta</p>
+          <button class="side-btn" type="button" data-section="seguranca"><span class="icon">🔐</span>Segurança</button>
+        </nav>
+        <p class="sidebar-note">
+          Protótipo visual: os números abaixo são <strong>exemplos</strong>.
+          Os módulos marcados como "em construção" serão ligados ao banco de dados nas próximas etapas.
+        </p>
+
+        <div class="sidebar-conta">
+          <span class="user-chip"><span class="user-avatar" id="userAvatar">A</span><span class="user-name" id="userName">Administrador</span></span>
+          <button class="btn-ghost" id="logoutBtn" type="button">Sair</button>
+        </div>
+      </aside>
+
+      <main class="content">
+        <!-- Dashboard -->
+        <section id="section-dashboard">
+          <h1>Dashboard</h1>
+          <p class="lead">Visão geral da operação do restaurante (valores de demonstração).</p>
+
+          <div class="atalhos">
+            <button class="atalho atalho-novo" type="button" id="novoProdutoAtalho"><span aria-hidden="true">➕</span> Novo produto</button>
+            <button class="atalho" type="button" id="calcAtalho"><span aria-hidden="true">🔢</span> Calculadora</button>
+            <button class="atalho" type="button" data-atalho="produtos"><span aria-hidden="true">🍖</span> Cardápio</button>
+            <button class="atalho" type="button" data-atalho="personalizacao"><span aria-hidden="true">🎨</span> Personalização</button>
+            <button class="atalho" type="button" data-atalho="mesas"><span aria-hidden="true">🪑</span> Mesas</button>
+            <button class="atalho" type="button" data-atalho="avaliacoes"><span aria-hidden="true">⭐</span> Avaliações</button>
+            <button class="atalho atalho-master hidden" type="button" data-atalho="master"><span aria-hidden="true">🏢</span> Clientes (master)</button>
+          </div>
+
+          <div class="cards">
+            <div class="card">
+              <p class="label">Pedidos recebidos (hoje)</p>
+              <p class="value">18</p>
+              <p class="hint">Exemplo</p>
+            </div>
+            <div class="card">
+              <p class="label">Em preparo</p>
+              <p class="value">5</p>
+              <p class="hint">Exemplo</p>
+            </div>
+            <div class="card">
+              <p class="label">Reservas pendentes</p>
+              <p class="value">3</p>
+              <p class="hint">Exemplo</p>
+            </div>
+            <div class="card">
+              <p class="label">Mesas ocupadas</p>
+              <p class="value">7<span style="font-size:1rem; color:var(--muted)">/12</span></p>
+              <p class="hint">Exemplo</p>
+            </div>
+            <div class="card">
+              <p class="label">Clientes cadastrados</p>
+              <p class="value">126</p>
+              <p class="hint">Exemplo</p>
+            </div>
+            <div class="card">
+              <p class="label">Avaliação média</p>
+              <p class="value">4,5★</p>
+              <p class="hint">Google · 341 avaliações</p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Pedidos recentes (exemplo)</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Pedido</th><th>Mesa</th><th>Itens</th><th>Total</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>#1025</td><td>5</td><td>1× Picanha na brasa, 2× Coca-Cola lata</td><td>R$ 105,90</td><td><span class="status status-new">Novo</span></td></tr>
+                  <tr><td>#1024</td><td>2</td><td>1× Espetinhos mistos, 1× Suco de laranja</td><td>R$ 54,90</td><td><span class="status status-prep">Em preparo</span></td></tr>
+                  <tr><td>#1023</td><td>8</td><td>2× Bolinho de mandioca</td><td>R$ 59,80</td><td><span class="status status-ready">Pronto</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Reservas recentes (exemplo)</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Cliente</th><th>Data</th><th>Horário</th><th>Pessoas</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Maria S.</td><td>Hoje</td><td>20h00</td><td>4</td><td><span class="status status-wait">Aguardando confirmação</span></td></tr>
+                  <tr><td>João P.</td><td>Hoje</td><td>21h30</td><td>2</td><td><span class="status status-ready">Confirmada</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Produtos e cardápio (dados reais do banco) -->
+        <section id="section-produtos" class="hidden">
+          <h1>Produtos e cardápio</h1>
+          <p class="lead">Cadastre itens, edite preços e ligue/desligue. Só o que estiver disponível aparece no site público.</p>
+
+          <div class="panel">
+            <h2>Novo item</h2>
+            <form id="novoProdutoForm" class="form-grid">
+              <label class="field">Nome
+                <input id="novoNome" type="text" placeholder="Ex.: Picanha na brasa (500g)" required />
+              </label>
+              <label class="field">Categoria
+                <select id="novaCategoria"></select>
+              </label>
+              <label class="field">Preço (R$)
+                <input id="novoPreco" type="text" inputmode="decimal" placeholder="0,00" />
+              </label>
+              <label class="field field-wide">Descrição
+                <input id="novaDescricao" type="text" placeholder="Acompanhamentos, tamanho..." />
+              </label>
+              <label class="field field-wide">Foto do item (opcional)
+                <input id="novaFoto" type="file" accept="image/*" />
+              </label>
+              <button class="btn-gold form-submit" id="salvarItemBtn" type="submit">Adicionar item</button>
+              <button class="btn-ghost form-submit hidden" id="cancelarEdicaoBtn" type="button">Cancelar edição</button>
+            </form>
+            <p class="login-error" id="novoProdutoErro" role="alert"></p>
+          </div>
+
+          <div class="panel">
+            <h2>Itens cadastrados</h2>
+            <div class="toolbar">
+              <input id="buscaProdutos" type="search" placeholder="Buscar item..." aria-label="Buscar item" />
+              <select id="filtroCategoria" aria-label="Filtrar por categoria"></select>
+              <button class="btn-ghost" id="recarregarProdutosBtn" type="button">↻ Atualizar</button>
+            </div>
+            <p id="produtosStatus" class="muted">Clique em "Atualizar" para carregar.</p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Nome</th><th>Categoria</th><th>Preço (R$)</th><th>Disponível</th><th>Ações</th></tr>
+                </thead>
+                <tbody id="produtosTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Categorias</h2>
+            <form id="novaCategoriaForm" class="toolbar">
+              <input id="novaCategoriaNome" type="text" placeholder="Nome da nova categoria..." aria-label="Nome da nova categoria" />
+              <button class="btn-gold" type="submit">Adicionar categoria</button>
+            </form>
+            <p class="muted" id="categoriasStatus">As categorias aparecem aqui depois de carregar os produtos.</p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Nome</th><th>Itens</th><th>Ativa</th></tr>
+                </thead>
+                <tbody id="categoriasTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Seção genérica dos módulos em construção -->
+        <section id="section-modulo" class="hidden">
+          <h1 id="moduloTitulo">Módulo</h1>
+          <p class="lead" id="moduloLead"></p>
+          <div class="panel">
+            <h2>🚧 Em construção</h2>
+            <p id="moduloTexto"></p>
+          </div>
+        </section>
+
+        <!-- Segurança da conta (verificação em duas etapas) -->
+        <section id="section-seguranca" class="hidden">
+          <h1>Segurança</h1>
+          <p class="lead">Proteja sua conta com verificação em duas etapas (aplicativo autenticador).</p>
+
+          <div class="panel">
+            <h2>Verificação em duas etapas (2FA)</h2>
+            <p id="mfaStatus" class="muted">Carregando...</p>
+
+            <div id="mfaEnrollBox" class="hidden">
+              <p>1) Abra o aplicativo autenticador no celular (Google Authenticator, Microsoft Authenticator…) e escaneie o código:</p>
+              <img id="mfaQr" alt="QR Code para o aplicativo autenticador" width="180" height="180" />
+              <p>Se preferir, digite este código no aplicativo: <code id="mfaSecret"></code></p>
+              <p>2) Digite o código de 6 dígitos que aparece no aplicativo:</p>
+              <div class="toolbar">
+                <input id="mfaEnrollCode" type="text" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="Código do aplicativo" />
+                <button class="btn-gold" id="confirmar2faBtn" type="button">Confirmar</button>
+              </div>
+              <p class="login-error" id="mfaEnrollErro" role="alert"></p>
+            </div>
+
+            <div id="mfaFatoresBox" class="hidden">
+              <p>2FA ativo nesta conta:</p>
+              <ul id="mfaFatoresLista"></ul>
+              <button class="btn-ghost" id="desativar2faBtn" type="button">Desativar 2FA</button>
+            </div>
+
+            <button class="btn-gold" id="ativar2faBtn" type="button">Ativar 2FA</button>
+          </div>
+        </section>
+
+        <!-- Personalização da página pública -->
+        <section id="section-personalizacao" class="hidden">
+          <h1>Personalização da página</h1>
+          <p class="lead">Edite a página pública do seu restaurante sem mexer em código.</p>
+
+          <div class="panel">
+            <h2>Identidade</h2>
+            <div class="form-grid">
+              <label class="field">Nome do estabelecimento
+                <input id="perNome" type="text" />
+              </label>
+              <label class="field">Slogan (título da capa)
+                <input id="perSlogan" type="text" />
+              </label>
+              <label class="field field-wide">Texto de boas-vindas (capa)
+                <textarea id="perBoasVindas" rows="2"></textarea>
+              </label>
+              <label class="field">Logo (imagem)
+                <input id="perLogo" type="file" accept="image/*" />
+              </label>
+              <label class="field">Favicon (ícone da aba)
+                <input id="perFavicon" type="file" accept="image/*" />
+              </label>
+              <label class="field">Imagem de capa (carrossel)
+                <input id="perBanner" type="file" accept="image/*" />
+              </label>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Nossa história</h2>
+            <div class="form-grid">
+              <label class="field field-wide">Título
+                <input id="perSobreTitulo" type="text" />
+              </label>
+              <label class="field field-wide">Primeiro parágrafo
+                <textarea id="perSobreTexto1" rows="3"></textarea>
+              </label>
+              <label class="field field-wide">Segundo parágrafo
+                <textarea id="perSobreTexto2" rows="3"></textarea>
+              </label>
+              <label class="field">Citação
+                <input id="perCitacao" type="text" />
+              </label>
+              <label class="field">Autor da citação
+                <input id="perCitacaoAutor" type="text" />
+              </label>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Cardápio</h2>
+            <div class="form-grid">
+              <label class="field">Título
+                <input id="perCardapioTitulo" type="text" />
+              </label>
+              <label class="field">Subtítulo
+                <input id="perCardapioSubtitulo" type="text" />
+              </label>
+              <label class="field">Layout
+                <select id="perLayout">
+                  <option value="lista">Lista</option>
+                  <option value="grade">Grade</option>
+                  <option value="cartoes">Cartões</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Contato e horários</h2>
+            <div class="form-grid">
+              <label class="field field-wide">Endereço
+                <input id="perEndereco" type="text" />
+              </label>
+              <label class="field">Telefones (exibidos)
+                <input id="perTelefones" type="text" />
+              </label>
+              <label class="field">WhatsApp (só números)
+                <input id="perWhatsapp" type="text" inputmode="numeric" placeholder="5586981727551" />
+              </label>
+              <label class="field">Instagram (@)
+                <input id="perInstagram" type="text" placeholder="seu_instagram" />
+              </label>
+              <label class="field field-wide">Link do mapa
+                <input id="perMapa" type="url" placeholder="https://www.google.com/maps/..." />
+              </label>
+              <label class="field field-wide">Horários (uma linha por horário: Dia | Hora)
+                <textarea id="perHorarios" rows="4" placeholder="Terça a sábado | 10h às 00h&#10;Segunda-feira | Fechado"></textarea>
+              </label>
+              <label class="field field-wide">Aviso abaixo dos horários
+                <input id="perAvisoHorarios" type="text" />
+              </label>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Destaques e rodapé</h2>
+            <div class="form-grid">
+              <label class="field field-wide">Selos da capa (um por linha)
+                <textarea id="perSelos" rows="3"></textarea>
+              </label>
+              <label class="field field-wide">Texto do rodapé
+                <input id="perRodape" type="text" />
+              </label>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Aparência</h2>
+            <div class="form-grid">
+              <label class="field">Cor principal (dourado)
+                <input id="perCorPrincipal" type="color" />
+              </label>
+              <label class="field">Cor de fundo
+                <input id="perCorFundo" type="color" />
+              </label>
+              <label class="field">Cor do texto
+                <input id="perCorTexto" type="color" />
+              </label>
+              <label class="field">Cor escura (capa)
+                <input id="perCorEscura" type="color" />
+              </label>
+              <label class="field">Cor de destaque (vermelho)
+                <input id="perCorVermelha" type="color" />
+              </label>
+              <label class="field">Fonte dos títulos
+                <select id="perFonteTitulo">
+                  <option>Oswald</option>
+                  <option>Inter</option>
+                  <option>Montserrat</option>
+                  <option>Poppins</option>
+                  <option>Roboto</option>
+                  <option>Playfair Display</option>
+                  <option>Lora</option>
+                  <option>Bebas Neue</option>
+                </select>
+              </label>
+              <label class="field">Fonte dos textos
+                <select id="perFonteCorpo">
+                  <option>Oswald</option>
+                  <option>Inter</option>
+                  <option>Montserrat</option>
+                  <option>Poppins</option>
+                  <option>Roboto</option>
+                  <option>Playfair Display</option>
+                  <option>Lora</option>
+                  <option>Bebas Neue</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Publicação</h2>
+            <p class="muted" style="margin-bottom:0.8rem;">Edite os campos acima e escolha o que fazer. O site público só muda quando você clicar em <strong>Publicar no site</strong>.</p>
+            <div class="toolbar">
+              <button class="btn-gold" id="salvarPersonalizacaoBtn" type="button">Publicar no site</button>
+              <button class="btn-ghost" id="rascunhoPersonalizacaoBtn" type="button">💾 Salvar rascunho</button>
+              <button class="btn-ghost" id="previaPersonalizacaoBtn" type="button">👁️ Pré-visualizar</button>
+              <button class="btn-ghost" id="verSiteBtn" type="button">Ver no site ↗</button>
+            </div>
+            <p class="muted" id="perStatus" role="status">Abra esta tela para carregar a configuração.</p>
+          </div>
+
+          <div class="panel">
+            <h2>Histórico de versões</h2>
+            <p class="muted">Cada vez que você publica, a versão anterior fica guardada aqui. Dá para voltar a qualquer uma delas.</p>
+            <div class="historico-lista" id="perHistorico">
+              <p class="muted">Abra esta tela para carregar o histórico.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Clientes da plataforma (exclusivo do master) -->
+        <section id="section-master" class="hidden">
+          <h1>Clientes da plataforma</h1>
+          <p class="lead">Área exclusiva do master: acompanhe os clientes, ative ou suspenda sites e ajuste o plano e os módulos de cada restaurante.</p>
+
+          <div class="cards" id="masterCards"></div>
+
+          <div class="panel">
+            <div class="master-topo">
+              <h2>Restaurantes</h2>
+              <div class="acoes-linha">
+                <button class="btn-gold" id="novoClienteBtn" type="button">➕ Novo cliente</button>
+                <button class="btn-ghost" id="masterRecarregarBtn" type="button">↻ Atualizar</button>
+              </div>
+            </div>
+            <p class="muted" id="masterStatus" role="status">Abra esta tela para carregar os clientes.</p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Restaurante</th><th>Situação</th><th>Plano</th><th>Cardápio</th><th>Mesas</th><th>Avaliações</th><th>Ações</th></tr>
+                </thead>
+                <tbody id="masterTbody"></tbody>
+              </table>
+            </div>
+            <p class="muted" style="margin-top:0.8rem;margin-bottom:0">Para tirar um cliente do ar sem perder nada, use <strong>Suspender</strong> (os dados ficam guardados). <strong>Excluir</strong> é definitivo: apaga cardápio, mesas, avaliações e histórico daquele cliente.</p>
+          </div>
+
+          <div class="panel">
+            <h2>Registro de atividades</h2>
+            <p class="muted">Últimas ações registradas (auditoria).</p>
+            <div class="auditoria-lista" id="masterAuditoria">Abra esta tela para carregar as atividades.</div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Barra inferior (celular) -->
+    <nav class="barra-inferior" aria-label="Navegação rápida">
+      <button class="barra-btn" type="button" id="barraInicio"><span aria-hidden="true">🏠</span>Início</button>
+      <button class="barra-btn" type="button" id="menuToggleBtn" aria-label="Abrir ou fechar o menu"><span aria-hidden="true">☰</span>Menu</button>
+      <button class="barra-btn" type="button" id="barraCalc"><span aria-hidden="true">🔢</span>Calculadora</button>
+      <button class="barra-btn barra-mais" type="button" id="barraNovo"><span aria-hidden="true">➕</span>Novo</button>
+    </nav>
+  </div>
+
+  <!-- Calculadora -->
+  <div class="calc-fundo hidden" id="calcFundo">
+    <div class="calc-caixa" role="dialog" aria-modal="true" aria-label="Calculadora">
+      <div class="calc-topo">
+        <h2>Calculadora</h2>
+        <button class="btn-ghost" id="calcFechar" type="button" aria-label="Fechar calculadora">✕</button>
+      </div>
+      <input class="calc-tela" id="calcTela" type="text" readonly value="0" aria-label="Resultado" />
+      <div class="calc-teclas">
+        <button type="button" class="calc-btn calc-funcao" data-calc="limpar">C</button>
+        <button type="button" class="calc-btn calc-funcao" data-calc="apagar">⌫</button>
+        <button type="button" class="calc-btn calc-funcao" data-calc="op" data-op="÷">÷</button>
+        <button type="button" class="calc-btn calc-funcao" data-calc="op" data-op="×">×</button>
+        <button type="button" class="calc-btn" data-calc="digito" data-valor="7">7</button>
+        <button type="button" class="calc-btn" data-calc="digito" data-valor="8">8</button>
+        <button type="button" class="calc-btn" data-calc="digito" data-valor="9">9</button>
+        <button type="button" class="calc-btn calc-funcao" data-calc="op" data-op="-">−</button>
+        <button type="button" class="calc-btn" data-calc="digito" data-valor="4">4</button>
+        <button type="button" class="calc-btn" data-calc="digito" data-valor="5">5</button>
+        <button type="button" class="calc-btn" data-calc="digito" data-valor="6">6</button>
+        <button type="button" class="calc-btn calc-funcao" data-calc="op" data-op="+">+</button>
+        <button type="button" class="calc-btn" data-calc="digito" data-valor="1">1</button>
+        <button type="button" class="calc-btn" data-calc="digito" data-valor="2">2</button>
+        <button type="button" class="calc-btn" data-calc="digito" data-valor="3">3</button>
+        <button type="button" class="calc-btn calc-igual" data-calc="igual">=</button>
+        <button type="button" class="calc-btn" data-calc="digito" data-valor="0" style="grid-column: span 2;">0</button>
+        <button type="button" class="calc-btn" data-calc="ponto">,</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Editar cliente (área master) -->
+  <div class="calc-fundo hidden" id="masterModal">
+    <div class="calc-caixa modal-largo" role="dialog" aria-modal="true" aria-labelledby="masterModalTitulo">
+      <div class="calc-topo">
+        <h2 id="masterModalTitulo">Editar cliente</h2>
+        <button class="btn-ghost" id="masterModalFechar" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <form id="masterForm" class="form-grid" novalidate>
+        <input type="hidden" id="masterEditId" />
+        <label class="field">Nome do estabelecimento
+          <input id="masterNome" type="text" required />
+        </label>
+        <label class="field">Endereço do site (slug)
+          <input id="masterSlug" type="text" readonly />
+        </label>
+        <label class="field">Plano
+          <select id="masterPlano">
+            <option value="base">Base</option>
+            <option value="piloto">Piloto</option>
+            <option value="pro">Pro</option>
+          </select>
+        </label>
+        <label class="field">Situação
+          <select id="masterAtivo">
+            <option value="1">Ativo (site no ar)</option>
+            <option value="0">Suspenso (site fora do ar)</option>
+          </select>
+        </label>
+        <label class="field field-wide">E-mail do dono (vincular acesso)
+          <input id="masterDonoEmail" type="text" placeholder="conta já cadastrada no login, ex.: dono@exemplo.com" />
+        </label>
+        <div class="field field-wide">
+          <span class="field-rotulo">Módulos ligados</span>
+          <div class="modulos-checks" id="masterModulos">
+            <label><input type="checkbox" value="cardapio" /> Cardápio</label>
+            <label><input type="checkbox" value="avaliacoes" /> Avaliações</label>
+            <label><input type="checkbox" value="mesas" /> Mesas</label>
+            <label><input type="checkbox" value="qr_code" /> QR Code</label>
+            <label><input type="checkbox" value="equipe" /> Equipe</label>
+          </div>
+        </div>
+        <p class="login-error field-wide" id="masterErro" role="alert"></p>
+        <div class="toolbar field-wide" style="margin-bottom:0">
+          <button class="btn-gold" type="submit">Salvar alterações</button>
+          <button class="btn-ghost" id="masterSuporteBtn" type="button">🎨 Personalizar (suporte)</button>
+          <button class="btn-ghost" id="masterVerSiteBtn" type="button">Ver site ↗</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Novo cliente (área master) -->
+  <div class="calc-fundo hidden" id="novoClienteModal">
+    <div class="calc-caixa modal-largo" role="dialog" aria-modal="true" aria-labelledby="novoClienteTitulo">
+      <div class="calc-topo">
+        <h2 id="novoClienteTitulo">Novo cliente</h2>
+        <button class="btn-ghost" id="novoClienteFechar" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <form id="novoClienteForm" class="form-grid" novalidate>
+        <label class="field">Nome do estabelecimento
+          <input id="novoClienteNome" type="text" placeholder="Ex.: Pizzaria Bella" required />
+        </label>
+        <label class="field">Endereço do site (slug)
+          <input id="novoClienteSlug" type="text" placeholder="gerado a partir do nome" />
+        </label>
+        <label class="field">Modelo
+          <select id="novoClienteModelo"></select>
+        </label>
+        <label class="field">E-mail do dono (opcional)
+          <input id="novoClienteDono" type="email" placeholder="dono@exemplo.com" />
+        </label>
+        <p class="muted field-wide" style="margin:0">O modelo copia as cores, fontes, layout, módulos e os nomes das categorias. Os textos começam com um modelo genérico e o dono edita na Personalização.</p>
+        <p class="login-error field-wide" id="novoClienteErro" role="alert"></p>
+        <div class="toolbar field-wide" style="margin-bottom:0">
+          <button class="btn-gold" type="submit">Criar cliente</button>
+          <button class="btn-ghost" id="novoClienteCancelar" type="button">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="supabase-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // =====================================================
+    // Painel administrativo — login real via Supabase quando
+    // configurado (supabase-config.js). Sem configuração,
+    // funciona em modo demonstração (sem proteção real).
+    // =====================================================
+
+    var loginScreen = document.getElementById("loginScreen");
+    var adminApp = document.getElementById("adminApp");
+    var loginForm = document.getElementById("loginForm");
+    var loginError = document.getElementById("loginError");
+    var emailInput = document.getElementById("email");
+    var senhaInput = document.getElementById("senha");
+    var toggleSenhaBtn = document.getElementById("toggleSenha");
+    var forgotBtn = document.getElementById("forgotBtn");
+    var loginStatus = document.getElementById("loginStatus");
+    var demoHint = document.getElementById("demoHint");
+    var badgeModo = document.getElementById("badgeModo");
+    var logoutBtn = document.getElementById("logoutBtn");
+    var userNameEl = document.getElementById("userName");
+    var userAvatarEl = document.getElementById("userAvatar");
+    var sidebar = document.getElementById("sidebar");
+    var menuToggleBtn = document.getElementById("menuToggleBtn");
+
+    var sectionDashboard = document.getElementById("section-dashboard");
+    var sectionProdutos = document.getElementById("section-produtos");
+    var produtosTbody = document.getElementById("produtosTbody");
+    var produtosStatus = document.getElementById("produtosStatus");
+    var recarregarProdutosBtn = document.getElementById("recarregarProdutosBtn");
+    var buscaProdutos = document.getElementById("buscaProdutos");
+    var filtroCategoria = document.getElementById("filtroCategoria");
+    var novoProdutoForm = document.getElementById("novoProdutoForm");
+    var novoNome = document.getElementById("novoNome");
+    var novaCategoria = document.getElementById("novaCategoria");
+    var novoPreco = document.getElementById("novoPreco");
+    var novaDescricao = document.getElementById("novaDescricao");
+    var novaFoto = document.getElementById("novaFoto");
+    var novoProdutoErro = document.getElementById("novoProdutoErro");
+    var salvarItemBtn = document.getElementById("salvarItemBtn");
+    var cancelarEdicaoBtn = document.getElementById("cancelarEdicaoBtn");
+    var novaCategoriaForm = document.getElementById("novaCategoriaForm");
+    var novaCategoriaNome = document.getElementById("novaCategoriaNome");
+    var categoriasTbody = document.getElementById("categoriasTbody");
+    var categoriasStatus = document.getElementById("categoriasStatus");
+    var sectionModulo = document.getElementById("section-modulo");
+    var moduloTitulo = document.getElementById("moduloTitulo");
+    var moduloLead = document.getElementById("moduloLead");
+    var moduloTexto = document.getElementById("moduloTexto");
+
+    // Descrições dos módulos que ainda serão construídos
+    var modulos = {
+      pedidos: {
+        titulo: "Pedidos",
+        lead: "Acompanhar e atualizar os pedidos recebidos.",
+        texto: "Aqui a equipe vai ver os pedidos chegando (com alerta sonoro), aceitar, marcar como em preparo e concluir — com o status aparecendo para o cliente. Próxima etapa: criar a lista real de pedidos ligada ao site público."
+      },
+      cozinha: {
+        titulo: "Cozinha",
+        lead: "Fila de preparo para a equipe da cozinha.",
+        texto: "A cozinha vai enxergar somente o que precisa preparar: pedidos novos, em preparo, finalizados e aguardando entrega. Próxima etapa: montar a tela da cozinha depois do módulo de pedidos."
+      },
+      garcons: {
+        titulo: "Garçons",
+        lead: "Atendimentos e entregas das mesas.",
+        texto: "Cada garçom poderá ver seus pedidos, assumir atendimentos e confirmar entregas. Próxima etapa: cadastro de funcionários com login próprio."
+      },
+      mesas: {
+        titulo: "Mesas e comandas",
+        lead: "Controle de mesas livres, ocupadas e contas.",
+        texto: "O painel vai mostrar quais mesas estão livres ou ocupadas e os pedidos de cada uma. O cliente poderá solicitar o fechamento da conta pelo celular — sem confundir com pagamento confirmado. Próxima etapa: mapa de mesas."
+      },
+      produtos: {
+        titulo: "Produtos e cardápio",
+        lead: "Cadastrar e editar itens, preços e fotos.",
+        texto: "Aqui o restaurante vai poder adicionar pratos, trocar preços, subir fotos e ativar/desativar itens — e tudo aparece na hora na página pública. Próxima etapa: ligar esta tela ao cardápio do site (hoje o cardápio é fixo no código)."
+      },
+      reservas: {
+        titulo: "Reservas",
+        lead: "Solicitações de reserva de mesas.",
+        texto: "A equipe vai confirmar ou recusar reservas com nome, data, horário e quantidade de pessoas. Próxima etapa: formulário público de reserva enviando para cá (antes disso, a reserva simples pode ir por WhatsApp)."
+      },
+      clientes: {
+        titulo: "Clientes",
+        lead: "Base de clientes cadastrados.",
+        texto: "Cadastro gratuito de clientes para receber promoções e novidades, respeitando a privacidade. Próxima etapa: cadastro público + lista de clientes aqui."
+      },
+      promocoes: {
+        titulo: "Promoções",
+        lead: "Ofertas e promoções para os clientes.",
+        texto: "Criação de campanhas e promoções surpresa para dias estratégicos. Próxima etapa: cadastro de promoções visíveis na página pública."
+      },
+      avaliacoes: {
+        titulo: "Avaliações",
+        lead: "Notas, sugestões e reclamações.",
+        texto: "Avaliações de pratos, atendimento e garçons chegam de forma privada à administração. Próxima etapa: formulário de avaliação do cliente."
+      },
+      personalizacao: {
+        titulo: "Personalização da página",
+        lead: "Aparência e informações do site público.",
+        texto: "Logo, fotos da capa (carrossel), cores, banners e textos editáveis pelo próprio restaurante, sem depender do desenvolvedor. Próxima etapa: ligar aos dados do site público."
+      },
+      qrcodes: {
+        titulo: "QR Codes das mesas",
+        lead: "Códigos individuais por mesa.",
+        texto: "Cada mesa terá um QR Code próprio: o cliente escaneia, cai no cardápio já identificado com a mesa e pode pedir. Também haverá modelo para impressão. Próxima etapa: gerar os códigos quando o módulo de mesas estiver pronto."
+      }
+    };
+
+    // ---------- Conexão com o Supabase (quando configurado) ----------
+    var config = window.SYSTEMA_GRILL_CONFIG || {};
+    var supabaseClient = null;
+    var bancoConectado = false;
+
+    if (config.supabaseUrl && config.supabaseAnonKey && window.supabase) {
+      supabaseClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+      bancoConectado = true;
+      if (demoHint) demoHint.classList.add("hidden");
+      if (badgeModo) badgeModo.textContent = "🟢 Online";
+    }
+
+    // ---------- Restaurante do usuário (multi-cliente) ----------
+    var marcaTopo = document.getElementById("marcaTopo");
+
+    function aplicarMarcaRestaurante(info) {
+      var nome = info && info.nome ? info.nome : "Narud Menu";
+      if (marcaTopo) marcaTopo.textContent = nome;
+      document.title = "Painel · " + nome + " | Narud Menu";
+    }
+
+    // Clicar no nome volta para o início (dashboard)
+    if (marcaTopo) {
+      marcaTopo.addEventListener("click", function () {
+        var inicial = document.querySelector('.side-btn[data-section="dashboard"]');
+        if (inicial) inicial.click();
+        if (sidebar) sidebar.classList.remove("open");
+      });
+    }
+
+    async function carregarRestaurante(userId) {
+      if (!bancoConectado || !supabaseClient) return null;
+      try {
+        var perfil = await supabaseClient
+          .from("profiles")
+          .select("restaurant_id")
+          .eq("id", userId)
+          .single();
+        if (perfil.error || !perfil.data || !perfil.data.restaurant_id) return null;
+
+        var restaurante = await supabaseClient
+          .from("restaurants")
+          .select("nome, slug, logo_url")
+          .eq("id", perfil.data.restaurant_id)
+          .single();
+        if (restaurante.error || !restaurante.data) return null;
+        return restaurante.data;
+      } catch (erro) {
+        return null;
+      }
+    }
+
+    function papelValido(papel) {
+      return ["super_admin", "gerente", "garcom", "cozinha", "atendimento"].indexOf(papel) >= 0;
+    }
+
+    async function buscarPapel(userId) {
+      var resultado = await supabaseClient
+        .from("profiles")
+        .select("role, ativo")
+        .eq("id", userId)
+        .single();
+      if (resultado.error || !resultado.data) return null;
+      if (resultado.data.ativo === false) return null;
+      return papelValido(resultado.data.role) ? resultado.data.role : null;
+    }
+
+    function entrar(identificador, papel) {
+      if (!bancoConectado) {
+        sessionStorage.setItem("sg_admin_demo", identificador);
+      }
+      aplicarArea(papel);
+      userNameEl.textContent = identificador || "Administrador";
+      userNameEl.title = papel ? (identificador + " • " + papel) : identificador;
+      userAvatarEl.textContent = (identificador || "A").charAt(0).toUpperCase();
+      loginScreen.classList.add("hidden");
+      adminApp.classList.remove("hidden");
+    }
+
+    async function sair() {
+      if (bancoConectado && supabaseClient) {
+        try { await supabaseClient.auth.signOut(); } catch (e) { /* segue o logout local */ }
+      }
+      sessionStorage.removeItem("sg_admin_demo");
+      adminApp.classList.add("hidden");
+      loginScreen.classList.remove("hidden");
+      sidebar.classList.remove("open");
+      senhaInput.value = "";
+      loginError.textContent = "";
+      loginStatus.textContent = "";
+    }
+
+    // ---------- Área de acesso (papéis) ----------
+    var areaChip = document.getElementById("areaChip");
+    var areaAtual = null;
+    var secoesPorArea = {
+      master: null,        // vê tudo
+      restaurante: ["dashboard", "pedidos", "cozinha", "garcons", "mesas", "produtos", "promocoes", "avaliacoes", "reservas", "clientes", "personalizacao", "qrcodes", "seguranca"],
+      funcionario: ["dashboard", "pedidos", "cozinha", "garcons", "mesas", "seguranca"]
+    };
+
+    function areaDoPapel(papel) {
+      if (papel === "super_admin") return "master";
+      if (papel === "gerente") return "restaurante";
+      if (papel === "garcom" || papel === "cozinha" || papel === "atendimento") return "funcionario";
+      return null;
+    }
+
+    function aplicarArea(papel) {
+      var area = areaDoPapel(papel);
+      areaAtual = area;
+
+      if (areaChip) {
+        areaChip.textContent =
+          area === "master" ? "Master" :
+          area === "restaurante" ? "Restaurante" :
+          area === "funcionario" ? "Funcionário" : "";
+        areaChip.classList.toggle("hidden", !area);
+      }
+
+      var permitidas = area ? secoesPorArea[area] : null;
+      document.querySelectorAll(".side-btn").forEach(function (botao) {
+        var chave = botao.getAttribute("data-section");
+        var liberada = !permitidas || permitidas.indexOf(chave) >= 0;
+        botao.classList.toggle("hidden", !liberada);
+      });
+
+      // Itens exclusivos do master (grupo de menu e atalho do dashboard)
+      document.querySelectorAll(".menu-master, .atalho-master").forEach(function (el) {
+        el.classList.toggle("hidden", area !== "master");
+      });
+
+      // Se a seção aberta ficou bloqueada, volta para o dashboard
+      var ativa = document.querySelector(".side-btn.active");
+      if (ativa && ativa.classList.contains("hidden")) {
+        var inicial = document.querySelector('.side-btn[data-section="dashboard"]');
+        if (inicial) inicial.click();
+      }
+    }
+
+    // ---------- Verificação em duas etapas no login ----------
+    var mfaForm = document.getElementById("mfaForm");
+    var mfaCode = document.getElementById("mfaCode");
+    var mfaError = document.getElementById("mfaError");
+    var mfaCancelar = document.getElementById("mfaCancelar");
+    var fatorDesafio = null;
+
+    function mostrarDesafioMfa() {
+      loginForm.classList.add("hidden");
+      mfaForm.classList.remove("hidden");
+      mfaCode.value = "";
+      mfaError.textContent = "";
+      mfaCode.focus();
+    }
+
+    function esconderDesafioMfa() {
+      mfaForm.classList.add("hidden");
+      loginForm.classList.remove("hidden");
+      mfaCode.value = "";
+      mfaError.textContent = "";
+    }
+
+    async function precisaSegundoFator() {
+      try {
+        var niveis = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (niveis.error || !niveis.data) return false;
+        if (niveis.data.currentLevel === "aal1" && niveis.data.nextLevel === "aal2") {
+          var fatores = await supabaseClient.auth.mfa.listFactors();
+          var totp = ((fatores.data && fatores.data.totp) || []).filter(function (f) { return f.status === "verified"; });
+          fatorDesafio = totp.length ? totp[0].id : null;
+          return !!fatorDesafio;
+        }
+        return false;
+      } catch (erro) {
+        return false;
+      }
+    }
+
+    async function concluirEntrada() {
+      var usuario = await supabaseClient.auth.getUser();
+      var user = usuario.data ? usuario.data.user : null;
+      if (!user) {
+        loginError.textContent = "Sessão expirada. Entre de novo.";
+        return;
+      }
+      var papel = await buscarPapel(user.id);
+      if (!papel) {
+        await supabaseClient.auth.signOut();
+        loginStatus.textContent = "";
+        loginError.textContent = "Esta conta ainda não tem permissão para acessar o painel. Fale com o SUPER ADMIN.";
+        return;
+      }
+      loginStatus.textContent = "";
+      var infoRestaurante = await carregarRestaurante(user.id);
+      aplicarMarcaRestaurante(infoRestaurante);
+      entrar(user.email || "Administrador", papel);
+    }
+
+    if (mfaForm) {
+      mfaForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        mfaError.textContent = "";
+        var codigo = mfaCode.value.replace(/\D/g, "");
+        if (codigo.length !== 6) {
+          mfaError.textContent = "Digite os 6 números do aplicativo.";
+          return;
+        }
+        if (!fatorDesafio) {
+          mfaError.textContent = "Nenhum fator encontrado. Saia e entre de novo.";
+          return;
+        }
+
+        var desafio = await supabaseClient.auth.mfa.challenge({ factorId: fatorDesafio });
+        if (desafio.error || !desafio.data) {
+          mfaError.textContent = "Erro ao pedir o código. Tente de novo.";
+          return;
+        }
+
+        var verificacao = await supabaseClient.auth.mfa.verify({
+          factorId: fatorDesafio,
+          challengeId: desafio.data.id,
+          code: codigo
+        });
+        if (verificacao.error) {
+          mfaError.textContent = "Código inválido ou expirado. Tente de novo.";
+          return;
+        }
+
+        esconderDesafioMfa();
+        await concluirEntrada();
+      });
+    }
+
+    if (mfaCancelar) {
+      mfaCancelar.addEventListener("click", async function () {
+        esconderDesafioMfa();
+        await sair();
+      });
+    }
+
+    // Restaura a sessão: sessão real do Supabase, ou a sessão demonstrativa
+    if (bancoConectado) {
+      supabaseClient.auth.getSession().then(async function (resultado) {
+        var sessao = resultado && resultado.data ? resultado.data.session : null;
+        if (!sessao || !sessao.user) return;
+        if (await precisaSegundoFator()) {
+          mostrarDesafioMfa();
+          return;
+        }
+        var papel = await buscarPapel(sessao.user.id);
+        if (papel) {
+          var infoRestaurante = await carregarRestaurante(sessao.user.id);
+          aplicarMarcaRestaurante(infoRestaurante);
+          entrar(sessao.user.email || "Administrador", papel);
+        }
+      }).catch(function () { /* sem sessão real por agora */ });
+    } else {
+      var sessaoDemo = sessionStorage.getItem("sg_admin_demo");
+      if (sessaoDemo) entrar(sessaoDemo, "Modo demonstração");
+    }
+
+    // Mostrar / ocultar a senha
+    if (toggleSenhaBtn) {
+      toggleSenhaBtn.addEventListener("click", function () {
+        var mostrando = senhaInput.type === "text";
+        senhaInput.type = mostrando ? "password" : "text";
+        toggleSenhaBtn.textContent = mostrando ? "👁️ Mostrar" : "🙈 Ocultar";
+        toggleSenhaBtn.setAttribute("aria-label", mostrando ? "Mostrar senha" : "Ocultar senha");
+      });
+    }
+
+    // Entrar
+    loginForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      var email = emailInput.value.trim().toLowerCase();
+      var senha = senhaInput.value;
+      loginError.textContent = "";
+      loginStatus.textContent = "";
+
+      if (!email || !senha) {
+        loginError.textContent = "Preencha o e-mail e a senha para entrar.";
+        return;
+      }
+      if (email.indexOf("@") < 0 || email.indexOf(".") < 0) {
+        loginError.textContent = "Digite um e-mail válido (com @).";
+        return;
+      }
+
+      if (!bancoConectado) {
+        if (senha.length < 4) {
+          loginError.textContent = "No modo demonstração, use uma senha com pelo menos 4 caracteres.";
+          return;
+        }
+        entrar(email, "Modo demonstração");
+        return;
+      }
+
+      loginStatus.textContent = "Verificando o acesso...";
+      try {
+        var resultado = await supabaseClient.auth.signInWithPassword({ email: email, password: senha });
+        if (resultado.error || !resultado.data || !resultado.data.user) {
+          loginStatus.textContent = "";
+          loginError.textContent = "Não foi possível entrar: " + (resultado.error.message || "erro desconhecido");
+          return;
+        }
+        if (await precisaSegundoFator()) {
+          loginStatus.textContent = "";
+          mostrarDesafioMfa();
+          return;
+        }
+        await concluirEntrada();
+      } catch (erro) {
+        loginStatus.textContent = "";
+        loginError.textContent = "Não foi possível conectar agora. Verifique sua internet e tente de novo.";
+      }
+    });
+
+    // Recuperar senha
+    if (forgotBtn) {
+      forgotBtn.addEventListener("click", async function () {
+        var email = emailInput.value.trim().toLowerCase();
+        loginError.textContent = "";
+        loginStatus.textContent = "";
+
+        if (!email || email.indexOf("@") < 0) {
+          loginError.textContent = "Digite seu e-mail acima e clique em “Esqueci minha senha”.";
+          return;
+        }
+
+        if (!bancoConectado) {
+          loginStatus.textContent = "A recuperação real de senha funciona quando o banco (Supabase) estiver conectado. Por enquanto, no modo demonstração, use qualquer senha com 4+ caracteres.";
+          return;
+        }
+
+        try {
+          var destino = window.location.origin + window.location.pathname;
+          var resultado = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: destino });
+          if (resultado.error) {
+            loginError.textContent = "Erro ao enviar o link: " + (resultado.error.message || "tente de novo");
+          } else {
+            loginStatus.textContent = "Enviamos um link de recuperação para o seu e-mail, se a conta existir.";
+          }
+        } catch (erro) {
+          loginError.textContent = "Não foi possível enviar o link agora. Verifique sua internet e tente de novo.";
+        }
+      });
+    }
+
+    logoutBtn.addEventListener("click", function () { sair(); });
+
+    // ---------- Produtos: cadastro, preço e disponibilidade ----------
+    function formatarPreco(valor) {
+      var numero = Number(valor || 0);
+      return numero.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function precoParaNumero(texto) {
+      var limpo = String(texto || "").replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", ".");
+      var numero = Number(limpo);
+      return isNaN(numero) || numero < 0 ? 0 : numero;
+    }
+
+    function precoParaCaixa(valor) {
+      return Number(valor || 0).toFixed(2).replace(".", ",");
+    }
+
+    var produtosCarregados = [];
+    var categoriasCarregadas = [];
+    var restauranteAtualId = null;
+
+    function preencherCategorias(categorias) {
+      categoriasCarregadas = categorias || [];
+
+      if (novaCategoria) {
+        novaCategoria.textContent = "";
+        categoriasCarregadas.forEach(function (cat) {
+          var opcao = document.createElement("option");
+          opcao.value = cat.id;
+          opcao.textContent = cat.nome;
+          novaCategoria.appendChild(opcao);
+        });
+      }
+
+      if (filtroCategoria) {
+        var valorAtual = filtroCategoria.value;
+        filtroCategoria.textContent = "";
+        var todas = document.createElement("option");
+        todas.value = "todas";
+        todas.textContent = "Todas as categorias";
+        filtroCategoria.appendChild(todas);
+        categoriasCarregadas.forEach(function (cat) {
+          var opcao = document.createElement("option");
+          opcao.value = cat.id;
+          opcao.textContent = cat.nome;
+          filtroCategoria.appendChild(opcao);
+        });
+        if (valorAtual) filtroCategoria.value = valorAtual;
+      }
+    }
+
+    function desenharProdutos(itens) {
+      produtosTbody.textContent = "";
+
+      if (!itens.length) {
+        var linhaVazia = document.createElement("tr");
+        var celulaVazia = document.createElement("td");
+        celulaVazia.colSpan = 5;
+        celulaVazia.style.color = "var(--muted)";
+        celulaVazia.textContent = "Nenhum item encontrado.";
+        linhaVazia.appendChild(celulaVazia);
+        produtosTbody.appendChild(linhaVazia);
+        return;
+      }
+
+      itens.forEach(function (item) {
+        var linha = document.createElement("tr");
+
+        var celNome = document.createElement("td");
+        if (item.imagem_url) {
+          var fotoItem = document.createElement("img");
+          fotoItem.src = item.imagem_url;
+          fotoItem.alt = "";
+          fotoItem.className = "item-foto";
+          fotoItem.loading = "lazy";
+          celNome.appendChild(fotoItem);
+        }
+        var nomeSpan = document.createElement("span");
+        nomeSpan.className = "item-nome";
+        nomeSpan.textContent = item.nome || "-";
+        celNome.appendChild(nomeSpan);
+        if (item.descricao) {
+          var descSpan = document.createElement("span");
+          descSpan.className = "item-desc";
+          descSpan.textContent = item.descricao;
+          celNome.appendChild(descSpan);
+        }
+
+        var celCategoria = document.createElement("td");
+        celCategoria.textContent = (item.categoria && item.categoria.nome) || "-";
+
+        var celPreco = document.createElement("td");
+        var caixa = document.createElement("div");
+        caixa.className = "price-edit";
+        var cifra = document.createElement("span");
+        cifra.textContent = "R$";
+        var campo = document.createElement("input");
+        campo.type = "text";
+        campo.inputMode = "decimal";
+        campo.value = precoParaCaixa(item.preco);
+        campo.setAttribute("aria-label", "Preço de " + item.nome);
+        var salvar = document.createElement("button");
+        salvar.type = "button";
+        salvar.title = "Salvar preço";
+        salvar.textContent = "✓";
+        salvar.addEventListener("click", async function () {
+          var novoPreco = precoParaNumero(campo.value);
+          var atualizado = await supabaseClient.from("products").update({ preco: novoPreco }).eq("id", item.id);
+          if (atualizado.error) {
+            produtosStatus.textContent = "Erro ao salvar preço: " + atualizado.error.message;
+            return;
+          }
+          item.preco = novoPreco;
+          campo.value = precoParaCaixa(novoPreco);
+          produtosStatus.textContent = "Preço de \"" + item.nome + "\" salvo: " + formatarPreco(novoPreco);
+        });
+        caixa.appendChild(cifra);
+        caixa.appendChild(campo);
+        caixa.appendChild(salvar);
+        celPreco.appendChild(caixa);
+
+        var celDisp = document.createElement("td");
+        var rotulo = document.createElement("label");
+        rotulo.className = "switch";
+        var check = document.createElement("input");
+        check.type = "checkbox";
+        check.checked = !!item.disponivel;
+        check.setAttribute("aria-label", "Disponível: " + item.nome);
+        var slider = document.createElement("span");
+        slider.className = "slider";
+        check.addEventListener("change", async function () {
+          var novo = check.checked;
+          var atualizado = await supabaseClient.from("products").update({ disponivel: novo }).eq("id", item.id);
+          if (atualizado.error) {
+            check.checked = !novo;
+            produtosStatus.textContent = "Erro ao atualizar: " + atualizado.error.message;
+            return;
+          }
+          item.disponivel = novo;
+          produtosStatus.textContent = "\"" + item.nome + "\" agora está " + (novo ? "disponível" : "indisponível") + " no site.";
+        });
+        rotulo.appendChild(check);
+        rotulo.appendChild(slider);
+        celDisp.appendChild(rotulo);
+
+        var celAcoes = document.createElement("td");
+
+        var editar = document.createElement("button");
+        editar.type = "button";
+        editar.className = "acao-btn";
+        editar.title = "Editar item";
+        editar.setAttribute("aria-label", "Editar " + item.nome);
+        editar.textContent = "✏️";
+        editar.addEventListener("click", function () { iniciarEdicao(item); });
+
+        var excluir = document.createElement("button");
+        excluir.type = "button";
+        excluir.className = "acao-btn";
+        excluir.title = "Excluir item";
+        excluir.setAttribute("aria-label", "Excluir " + item.nome);
+        excluir.textContent = "🗑️";
+        excluir.addEventListener("click", async function () {
+          if (!confirm("Excluir \"" + item.nome + "\"? Essa ação não pode ser desfeita.")) return;
+          var removido = await supabaseClient.from("products").delete().eq("id", item.id);
+          if (removido.error) {
+            produtosStatus.textContent = "Erro ao excluir: " + removido.error.message;
+            return;
+          }
+          await carregarProdutos();
+          produtosStatus.textContent = "\"" + item.nome + "\" excluído do cardápio.";
+        });
+
+        celAcoes.appendChild(editar);
+        celAcoes.appendChild(excluir);
+
+        linha.appendChild(celNome);
+        linha.appendChild(celCategoria);
+        linha.appendChild(celPreco);
+        linha.appendChild(celDisp);
+        linha.appendChild(celAcoes);
+        produtosTbody.appendChild(linha);
+      });
+    }
+
+    function aplicarFiltros() {
+      var busca = buscaProdutos ? buscaProdutos.value.toLowerCase().trim() : "";
+      var categoria = filtroCategoria ? filtroCategoria.value : "todas";
+      var filtrados = produtosCarregados.filter(function (item) {
+        var nomeBate = !busca || (item.nome || "").toLowerCase().indexOf(busca) >= 0;
+        var catBate = categoria === "todas" || item.categoria_id === categoria;
+        return nomeBate && catBate;
+      });
+      desenharProdutos(filtrados);
+    }
+
+    // ---------- Editar / excluir item ----------
+    var editandoProdutoId = null;
+
+    function iniciarEdicao(item) {
+      editandoProdutoId = item.id;
+      novoNome.value = item.nome || "";
+      novaCategoria.value = item.categoria_id || "";
+      novoPreco.value = precoParaCaixa(item.preco);
+      novaDescricao.value = item.descricao || "";
+      salvarItemBtn.textContent = "Salvar alterações";
+      cancelarEdicaoBtn.classList.remove("hidden");
+      novoProdutoErro.textContent = "";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function cancelarEdicao() {
+      editandoProdutoId = null;
+      novoProdutoForm.reset();
+      salvarItemBtn.textContent = "Adicionar item";
+      cancelarEdicaoBtn.classList.add("hidden");
+      novoProdutoErro.textContent = "";
+    }
+
+    // Envia a foto escolhida para o armazenamento do Supabase.
+    // Retorna: null = nenhuma foto escolhida · undefined = erro · texto = endereço da foto
+    async function enviarFotoSeEscolhida() {
+      if (!novaFoto || !novaFoto.files || !novaFoto.files.length) return null;
+
+      var arquivo = novaFoto.files[0];
+      if (arquivo.type.indexOf("image/") !== 0) {
+        novoProdutoErro.textContent = "Escolha um arquivo de imagem (JPG, PNG...).";
+        return undefined;
+      }
+      if (arquivo.size > 5 * 1024 * 1024) {
+        novoProdutoErro.textContent = "A imagem deve ter no máximo 5 MB.";
+        return undefined;
+      }
+      if (!restauranteAtualId) {
+        novoProdutoErro.textContent = "Nenhum restaurante encontrado para salvar a foto.";
+        return undefined;
+      }
+
+      var nomeLimpo = arquivo.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
+      var caminho = restauranteAtualId + "/" + Date.now() + "-" + nomeLimpo;
+      var envio = await supabaseClient.storage.from("fotos").upload(caminho, arquivo);
+      if (envio.error) {
+        novoProdutoErro.textContent = "Erro ao enviar a foto: " + envio.error.message;
+        return undefined;
+      }
+
+      var publica = supabaseClient.storage.from("fotos").getPublicUrl(caminho);
+      return publica.data ? publica.data.publicUrl : null;
+    }
+
+    async function resolverRestauranteDoUsuario() {
+      if (restauranteAtualId) return restauranteAtualId;
+
+      var sessaoAtual = await supabaseClient.auth.getUser();
+      var usuarioAtual = sessaoAtual.data ? sessaoAtual.data.user : null;
+      if (usuarioAtual) {
+        var perfilAtual = await supabaseClient
+          .from("profiles")
+          .select("restaurant_id")
+          .eq("id", usuarioAtual.id)
+          .single();
+        if (perfilAtual.data && perfilAtual.data.restaurant_id) {
+          restauranteAtualId = perfilAtual.data.restaurant_id;
+          return restauranteAtualId;
+        }
+      }
+
+      // Master sem restaurante vinculado: abre o cliente piloto só para visualizar
+      var listaRest = await supabaseClient
+        .from("restaurants")
+        .select("id")
+        .eq("ativo", true)
+        .order("created_at", { ascending: true })
+        .limit(1);
+      if (listaRest.data && listaRest.data.length) restauranteAtualId = listaRest.data[0].id;
+      return restauranteAtualId;
+    }
+
+    async function carregarProdutos() {
+      if (!sectionProdutos || !produtosTbody || !produtosStatus) return;
+
+      if (!bancoConectado || !supabaseClient) {
+        produtosStatus.textContent = "Banco não conectado (modo demonstração): os itens reais aparecem aqui quando o Supabase estiver ligado na configuração.";
+        return;
+      }
+
+      produtosStatus.textContent = "Carregando itens do banco...";
+
+      if (!(await resolverRestauranteDoUsuario())) {
+        produtosStatus.textContent = "Nenhum restaurante encontrado para este usuário.";
+        return;
+      }
+
+      var resultadoCategorias = await supabaseClient
+        .from("categories")
+        .select("id, nome, ordem")
+        .eq("restaurant_id", restauranteAtualId)
+        .eq("ativo", true)
+        .order("ordem", { ascending: true });
+
+      if (resultadoCategorias.data) preencherCategorias(resultadoCategorias.data);
+
+      var resultado = await supabaseClient
+        .from("products")
+        .select("id, nome, descricao, preco, disponivel, ordem, categoria_id, imagem_url, categoria:categoria_id(nome)")
+        .eq("restaurant_id", restauranteAtualId)
+        .order("ordem", { ascending: true });
+
+      if (resultado.error) {
+        produtosStatus.textContent = "Erro ao carregar: " + resultado.error.message;
+        return;
+      }
+
+      produtosCarregados = resultado.data || [];
+      aplicarFiltros();
+      await carregarCategoriasAdmin();
+      produtosStatus.textContent = produtosCarregados.length + (produtosCarregados.length === 1 ? " item no banco." : " itens no banco.");
+    }
+
+    // ---------- Categorias ----------
+    var categoriasAdmin = [];
+
+    async function carregarCategoriasAdmin() {
+      if (!bancoConectado || !supabaseClient || !categoriasTbody || !restauranteAtualId) return;
+      var resultado = await supabaseClient
+        .from("categories")
+        .select("id, nome, ordem, ativo")
+        .eq("restaurant_id", restauranteAtualId)
+        .order("ordem", { ascending: true });
+      if (resultado.error) {
+        categoriasStatus.textContent = "Erro ao carregar categorias: " + resultado.error.message;
+        return;
+      }
+      categoriasAdmin = resultado.data || [];
+      desenharCategorias();
+      categoriasStatus.textContent = categoriasAdmin.length + (categoriasAdmin.length === 1 ? " categoria." : " categorias.");
+    }
+
+    function desenharCategorias() {
+      categoriasTbody.textContent = "";
+      var totalItens = {};
+      produtosCarregados.forEach(function (item) {
+        totalItens[item.categoria_id] = (totalItens[item.categoria_id] || 0) + 1;
+      });
+
+      categoriasAdmin.forEach(function (cat) {
+        var linha = document.createElement("tr");
+
+        var celNome = document.createElement("td");
+        var caixa = document.createElement("div");
+        caixa.className = "price-edit";
+        var campo = document.createElement("input");
+        campo.type = "text";
+        campo.value = cat.nome;
+        campo.setAttribute("aria-label", "Nome da categoria " + cat.nome);
+        var salvar = document.createElement("button");
+        salvar.type = "button";
+        salvar.title = "Salvar nome";
+        salvar.textContent = "✓";
+        salvar.addEventListener("click", async function () {
+          var novoNomeCat = campo.value.trim();
+          if (!novoNomeCat) { categoriasStatus.textContent = "Digite o nome da categoria."; return; }
+          var r = await supabaseClient.from("categories").update({ nome: novoNomeCat }).eq("id", cat.id);
+          if (r.error) { categoriasStatus.textContent = "Erro ao renomear: " + r.error.message; return; }
+          cat.nome = novoNomeCat;
+          categoriasStatus.textContent = "Categoria renomeada para \"" + novoNomeCat + "\".";
+          await carregarProdutos();
+        });
+        caixa.appendChild(campo);
+        caixa.appendChild(salvar);
+        celNome.appendChild(caixa);
+
+        var celItens = document.createElement("td");
+        celItens.textContent = totalItens[cat.id] || 0;
+
+        var celAtiva = document.createElement("td");
+        var rotulo = document.createElement("label");
+        rotulo.className = "switch";
+        var check = document.createElement("input");
+        check.type = "checkbox";
+        check.checked = !!cat.ativo;
+        check.setAttribute("aria-label", "Categoria ativa: " + cat.nome);
+        var slider = document.createElement("span");
+        slider.className = "slider";
+        check.addEventListener("change", async function () {
+          var novo = check.checked;
+          var r = await supabaseClient.from("categories").update({ ativo: novo }).eq("id", cat.id);
+          if (r.error) {
+            check.checked = !novo;
+            categoriasStatus.textContent = "Erro ao atualizar: " + r.error.message;
+            return;
+          }
+          cat.ativo = novo;
+          categoriasStatus.textContent = "Categoria \"" + cat.nome + "\" " + (novo ? "ativada" : "desativada") + ".";
+          await carregarProdutos();
+        });
+        rotulo.appendChild(check);
+        rotulo.appendChild(slider);
+        celAtiva.appendChild(rotulo);
+
+        linha.appendChild(celNome);
+        linha.appendChild(celItens);
+        linha.appendChild(celAtiva);
+        categoriasTbody.appendChild(linha);
+      });
+    }
+
+    if (novaCategoriaForm) {
+      novaCategoriaForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        var nome = novaCategoriaNome.value.trim();
+        if (!nome) return;
+        if (!bancoConectado || !supabaseClient || !restauranteAtualId) {
+          categoriasStatus.textContent = "Abra primeiro a lista de produtos para conectar ao restaurante.";
+          return;
+        }
+        var maiorOrdem = categoriasAdmin.reduce(function (maior, cat) { return Math.max(maior, cat.ordem || 0); }, 0);
+        var criada = await supabaseClient
+          .from("categories")
+          .insert({ restaurant_id: restauranteAtualId, nome: nome, ordem: maiorOrdem + 1 })
+          .select("id");
+        if (criada.error) {
+          categoriasStatus.textContent = "Erro ao criar: " + criada.error.message;
+          return;
+        }
+        novaCategoriaNome.value = "";
+        await carregarProdutos();
+        categoriasStatus.textContent = "Categoria \"" + nome + "\" criada.";
+      });
+    }
+
+    if (recarregarProdutosBtn) {
+      recarregarProdutosBtn.addEventListener("click", function () { carregarProdutos(); });
+    }
+
+    if (buscaProdutos) buscaProdutos.addEventListener("input", aplicarFiltros);
+    if (filtroCategoria) filtroCategoria.addEventListener("change", aplicarFiltros);
+    if (cancelarEdicaoBtn) cancelarEdicaoBtn.addEventListener("click", cancelarEdicao);
+
+    if (novoProdutoForm) {
+      novoProdutoForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        novoProdutoErro.textContent = "";
+
+        var nome = novoNome.value.trim();
+        if (!nome) {
+          novoProdutoErro.textContent = "Digite o nome do item.";
+          return;
+        }
+        if (!bancoConectado || !supabaseClient) {
+          novoProdutoErro.textContent = "Conecte o banco de dados para cadastrar itens.";
+          return;
+        }
+
+        if (editandoProdutoId) {
+          var fotoEdicao = await enviarFotoSeEscolhida();
+          if (fotoEdicao === undefined) return;
+
+          var dadosAtualizados = {
+            nome: nome,
+            categoria_id: novaCategoria.value || null,
+            preco: precoParaNumero(novoPreco.value),
+            descricao: novaDescricao.value.trim() || null
+          };
+          if (fotoEdicao) dadosAtualizados.imagem_url = fotoEdicao;
+
+          var atualizado = await supabaseClient.from("products").update(dadosAtualizados).eq("id", editandoProdutoId);
+          if (atualizado.error) {
+            novoProdutoErro.textContent = "Erro ao salvar: " + atualizado.error.message;
+            return;
+          }
+          cancelarEdicao();
+          await carregarProdutos();
+          produtosStatus.textContent = "\"" + nome + "\" atualizado.";
+          return;
+        }
+
+        if (!restauranteAtualId) {
+          novoProdutoErro.textContent = "Nenhum restaurante encontrado para cadastrar o item.";
+          return;
+        }
+
+        var fotoNova = await enviarFotoSeEscolhida();
+        if (fotoNova === undefined) return;
+
+        var novo = {
+          restaurant_id: restauranteAtualId,
+          categoria_id: novaCategoria.value || null,
+          nome: nome,
+          descricao: novaDescricao.value.trim() || null,
+          preco: precoParaNumero(novoPreco.value),
+          disponivel: true
+        };
+        if (fotoNova) novo.imagem_url = fotoNova;
+
+        var inserido = await supabaseClient.from("products").insert(novo).select("id");
+        if (inserido.error) {
+          novoProdutoErro.textContent = "Erro ao adicionar: " + inserido.error.message;
+          return;
+        }
+
+        novoProdutoForm.reset();
+        await carregarProdutos();
+        produtosStatus.textContent = "\"" + nome + "\" adicionado ao cardápio.";
+      });
+    }
+
+    // ---------- Segurança da conta (2FA) ----------
+    var sectionSeguranca = document.getElementById("section-seguranca");
+    var mfaStatus = document.getElementById("mfaStatus");
+    var ativar2faBtn = document.getElementById("ativar2faBtn");
+    var mfaEnrollBox = document.getElementById("mfaEnrollBox");
+    var mfaQr = document.getElementById("mfaQr");
+    var mfaSecret = document.getElementById("mfaSecret");
+    var mfaEnrollCode = document.getElementById("mfaEnrollCode");
+    var confirmar2faBtn = document.getElementById("confirmar2faBtn");
+    var mfaEnrollErro = document.getElementById("mfaEnrollErro");
+    var mfaFatoresBox = document.getElementById("mfaFatoresBox");
+    var mfaFatoresLista = document.getElementById("mfaFatoresLista");
+    var desativar2faBtn = document.getElementById("desativar2faBtn");
+    var fatorEmCadastro = null;
+
+    async function carregarSeguranca() {
+      if (!bancoConectado || !supabaseClient) {
+        if (mfaStatus) mfaStatus.textContent = "Conecte o banco de dados para gerenciar a segurança.";
+        return;
+      }
+
+      var fatores = await supabaseClient.auth.mfa.listFactors();
+      var todos = (fatores.data && fatores.data.all) || [];
+      var verificados = todos.filter(function (f) { return f.status === "verified"; });
+
+      // Limpa cadastros incompletos (fatores não verificados)
+      var pendentes = todos.filter(function (f) { return f.status === "unverified"; });
+      for (var i = 0; i < pendentes.length; i++) {
+        await supabaseClient.auth.mfa.unenroll({ factorId: pendentes[i].id });
+      }
+
+      if (mfaFatoresLista) {
+        mfaFatoresLista.textContent = "";
+        verificados.forEach(function (f) {
+          var item = document.createElement("li");
+          item.textContent = (f.friendly_name || "Aplicativo autenticador") +
+            " · ativo desde " + new Date(f.created_at).toLocaleDateString("pt-BR");
+          mfaFatoresLista.appendChild(item);
+        });
+      }
+
+      var ativo = verificados.length > 0;
+      if (mfaStatus) mfaStatus.textContent = ativo
+        ? "A verificação em duas etapas está ATIVA nesta conta."
+        : "A verificação em duas etapas está desativada.";
+      if (mfaFatoresBox) mfaFatoresBox.classList.toggle("hidden", !ativo);
+      if (ativar2faBtn) ativar2faBtn.classList.toggle("hidden", ativo);
+      if (mfaEnrollBox) mfaEnrollBox.classList.add("hidden");
+    }
+
+    if (ativar2faBtn) {
+      ativar2faBtn.addEventListener("click", async function () {
+        mfaEnrollErro.textContent = "";
+        if (!bancoConectado || !supabaseClient) return;
+
+        var inscricao = await supabaseClient.auth.mfa.enroll({
+          factorType: "totp",
+          friendlyName: "Aplicativo autenticador"
+        });
+        if (inscricao.error || !inscricao.data) {
+          mfaEnrollErro.textContent = "Erro: " + (inscricao.error ? inscricao.error.message : "tente de novo");
+          return;
+        }
+
+        fatorEmCadastro = inscricao.data.id;
+        mfaQr.src = inscricao.data.totp.qr_code;
+        mfaSecret.textContent = inscricao.data.totp.secret;
+        mfaEnrollBox.classList.remove("hidden");
+        ativar2faBtn.classList.add("hidden");
+      });
+    }
+
+    if (confirmar2faBtn) {
+      confirmar2faBtn.addEventListener("click", async function () {
+        mfaEnrollErro.textContent = "";
+        var codigo = mfaEnrollCode.value.replace(/\D/g, "");
+        if (codigo.length !== 6) {
+          mfaEnrollErro.textContent = "Digite os 6 números do aplicativo.";
+          return;
+        }
+
+        var desafio = await supabaseClient.auth.mfa.challenge({ factorId: fatorEmCadastro });
+        if (desafio.error || !desafio.data) {
+          mfaEnrollErro.textContent = "Erro ao confirmar. Tente de novo.";
+          return;
+        }
+
+        var verificacao = await supabaseClient.auth.mfa.verify({
+          factorId: fatorEmCadastro,
+          challengeId: desafio.data.id,
+          code: codigo
+        });
+        if (verificacao.error) {
+          mfaEnrollErro.textContent = "Código inválido. Confira o aplicativo e tente de novo.";
+          return;
+        }
+
+        mfaEnrollCode.value = "";
+        await carregarSeguranca();
+      });
+    }
+
+    if (desativar2faBtn) {
+      desativar2faBtn.addEventListener("click", async function () {
+        if (!confirm("Desativar a verificação em duas etapas desta conta?")) return;
+
+        var fatores = await supabaseClient.auth.mfa.listFactors();
+        var verificados = ((fatores.data && fatores.data.all) || []).filter(function (f) { return f.status === "verified"; });
+        for (var i = 0; i < verificados.length; i++) {
+          var resultado = await supabaseClient.auth.mfa.unenroll({ factorId: verificados[i].id });
+          if (resultado.error) {
+            mfaStatus.textContent = "Erro ao desativar: " + resultado.error.message;
+            return;
+          }
+        }
+        await carregarSeguranca();
+      });
+    }
+
+    // ---------- Personalização da página pública ----------
+    var sectionPersonalizacao = document.getElementById("section-personalizacao");
+    var perStatus = document.getElementById("perStatus");
+    var salvarPersonalizacaoBtn = document.getElementById("salvarPersonalizacaoBtn");
+    var rascunhoPersonalizacaoBtn = document.getElementById("rascunhoPersonalizacaoBtn");
+    var previaPersonalizacaoBtn = document.getElementById("previaPersonalizacaoBtn");
+    var verSiteBtn = document.getElementById("verSiteBtn");
+    var perHistorico = document.getElementById("perHistorico");
+    var restauranteAtual = null;
+    var restauranteAtualSlug = null;
+    var rascunhoAtual = null;
+    var temColunaRascunho = false;
+    var temTabelaHistorico = true;
+
+    var CAMPOS_PAGINA = ["nome", "textos", "cores", "fontes", "layout_cardapio", "endereco", "whatsapp", "instagram", "mapa_url", "logo_url", "favicon_url", "banner_url"];
+
+    function valorDoCampo(id) {
+      var el = document.getElementById(id);
+      return el ? el.value.trim() : "";
+    }
+
+    function definirCampo(id, valor) {
+      var el = document.getElementById(id);
+      if (el) el.value = valor === undefined || valor === null ? "" : valor;
+    }
+
+    function linhasDoCampo(id) {
+      var el = document.getElementById(id);
+      if (!el) return [];
+      return el.value.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    }
+
+    function erroColunaAusente(erro) {
+      return !!erro && (erro.code === "42703" || /column .* does not exist/i.test(erro.message || ""));
+    }
+
+    function erroTabelaAusente(erro) {
+      return !!erro && (erro.code === "PGRST205" || erro.code === "42P01" || /schema cache|does not exist/i.test(erro.message || ""));
+    }
+
+    function capturarConfigPublicada(rest) {
+      var config = {};
+      CAMPOS_PAGINA.forEach(function (campo) {
+        if (rest && rest[campo] !== undefined) config[campo] = rest[campo];
+      });
+      return config;
+    }
+
+    function preencherPersonalizacao(rest) {
+      var textos = rest.textos || {};
+      var cores = rest.cores || {};
+      var fontes = rest.fontes || {};
+
+      definirCampo("perNome", rest.nome);
+      definirCampo("perSlogan", textos.slogan);
+      definirCampo("perBoasVindas", textos.boasVindas);
+      definirCampo("perSobreTitulo", textos.sobreTitulo);
+      definirCampo("perSobreTexto1", textos.sobreTexto1);
+      definirCampo("perSobreTexto2", textos.sobreTexto2);
+      definirCampo("perCitacao", textos.citacao);
+      definirCampo("perCitacaoAutor", textos.citacaoAutor);
+      definirCampo("perCardapioTitulo", textos.cardapioTitulo);
+      definirCampo("perCardapioSubtitulo", textos.cardapioSubtitulo);
+      definirCampo("perLayout", rest.layout_cardapio || "lista");
+      definirCampo("perEndereco", rest.endereco);
+      definirCampo("perTelefones", textos.telefones);
+      definirCampo("perWhatsapp", rest.whatsapp);
+      definirCampo("perInstagram", rest.instagram);
+      definirCampo("perMapa", rest.mapa_url);
+      definirCampo("perAvisoHorarios", textos.avisoHorarios);
+      definirCampo("perRodape", textos.rodape);
+      definirCampo("perCorPrincipal", cores.dourado || "#c8a24a");
+      definirCampo("perCorFundo", cores.fundo || "#faf7f1");
+      definirCampo("perCorTexto", cores.texto || "#1c1813");
+      definirCampo("perCorEscura", cores.escuro || "#141110");
+      definirCampo("perCorVermelha", cores.vermelho || "#b3261e");
+      definirCampo("perFonteTitulo", fontes.titulo || "Oswald");
+      definirCampo("perFonteCorpo", fontes.corpo || "Inter");
+
+      var horarios = Array.isArray(textos.horarios) ? textos.horarios : [];
+      definirCampo("perHorarios", horarios.map(function (h) {
+        return (h.dia || "") + " | " + (h.hora || "");
+      }).join("\n"));
+
+      var selos = Array.isArray(textos.selos) ? textos.selos : [];
+      definirCampo("perSelos", selos.join("\n"));
+    }
+
+    async function carregarPersonalizacao() {
+      if (!perStatus) return;
+      if (!bancoConectado || !supabaseClient) {
+        perStatus.textContent = "Conecte o banco de dados para personalizar a página.";
+        return;
+      }
+      if (!(await resolverRestauranteDoUsuario())) {
+        perStatus.textContent = "Nenhum restaurante encontrado para este usuário.";
+        return;
+      }
+
+      perStatus.textContent = "Carregando...";
+      var resultado = await supabaseClient.from("restaurants").select("*").eq("id", restauranteAtualId).single();
+      if (resultado.error || !resultado.data) {
+        perStatus.textContent = "Erro ao carregar: " + (resultado.error ? resultado.error.message : "sem dados");
+        return;
+      }
+
+      restauranteAtual = resultado.data;
+      restauranteAtualSlug = resultado.data.slug;
+      temColunaRascunho = Object.prototype.hasOwnProperty.call(resultado.data, "rascunho");
+      rascunhoAtual = temColunaRascunho && resultado.data.rascunho && Object.keys(resultado.data.rascunho).length
+        ? resultado.data.rascunho
+        : null;
+
+      if (rascunhoAtual) {
+        preencherPersonalizacao(Object.assign({}, restauranteAtual, rascunhoAtual));
+        perStatus.textContent = "Rascunho carregado (ainda não publicado no site). Edite e clique em Publicar no site ou Pré-visualizar." + (areaAtual === "master" ? " Modo suporte master." : "");
+      } else {
+        preencherPersonalizacao(restauranteAtual);
+        perStatus.textContent = "Configuração publicada carregada. Edite e clique em Publicar no site." + (areaAtual === "master" ? " Modo suporte master." : "");
+      }
+      carregarHistorico();
+    }
+
+    async function enviarImagemConfig(campoId, prefixo) {
+      var campo = document.getElementById(campoId);
+      if (!campo || !campo.files || !campo.files.length) return null;
+
+      var arquivo = campo.files[0];
+      if (arquivo.type.indexOf("image/") !== 0) {
+        perStatus.textContent = "Escolha um arquivo de imagem (JPG, PNG...).";
+        return undefined;
+      }
+      if (arquivo.size > 5 * 1024 * 1024) {
+        perStatus.textContent = "A imagem deve ter no máximo 5 MB.";
+        return undefined;
+      }
+
+      var nomeLimpo = arquivo.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
+      var caminho = restauranteAtualId + "/" + prefixo + "-" + Date.now() + "-" + nomeLimpo;
+      var envio = await supabaseClient.storage.from("fotos").upload(caminho, arquivo);
+      if (envio.error) {
+        perStatus.textContent = "Erro ao enviar a imagem: " + envio.error.message;
+        return undefined;
+      }
+      return supabaseClient.storage.from("fotos").getPublicUrl(caminho).data.publicUrl;
+    }
+
+    // Lê os campos da tela + envia imagens novas e devolve a configuração pronta
+    async function montarConfigDoFormulario() {
+      var logo = await enviarImagemConfig("perLogo", "logo");
+      if (logo === undefined) return null;
+      var favicon = await enviarImagemConfig("perFavicon", "favicon");
+      if (favicon === undefined) return null;
+      var banner = await enviarImagemConfig("perBanner", "capa");
+      if (banner === undefined) return null;
+
+      var baseTextos = (rascunhoAtual && rascunhoAtual.textos) || restauranteAtual.textos || {};
+      var baseCores = (rascunhoAtual && rascunhoAtual.cores) || restauranteAtual.cores || {};
+
+      var textos = Object.assign({}, baseTextos);
+      textos.slogan = valorDoCampo("perSlogan");
+      textos.boasVindas = valorDoCampo("perBoasVindas");
+      textos.sobreTitulo = valorDoCampo("perSobreTitulo");
+      textos.sobreTexto1 = valorDoCampo("perSobreTexto1");
+      textos.sobreTexto2 = valorDoCampo("perSobreTexto2");
+      textos.citacao = valorDoCampo("perCitacao");
+      textos.citacaoAutor = valorDoCampo("perCitacaoAutor");
+      textos.cardapioTitulo = valorDoCampo("perCardapioTitulo");
+      textos.cardapioSubtitulo = valorDoCampo("perCardapioSubtitulo");
+      textos.telefones = valorDoCampo("perTelefones");
+      textos.avisoHorarios = valorDoCampo("perAvisoHorarios");
+      textos.rodape = valorDoCampo("perRodape");
+      textos.selos = linhasDoCampo("perSelos");
+      textos.horarios = linhasDoCampo("perHorarios").map(function (linha) {
+        var partes = linha.split("|");
+        var dia = (partes[0] || "").trim();
+        var hora = (partes[1] || "").trim();
+        return { dia: dia, hora: hora, fechado: /fechado/i.test(hora) };
+      }).filter(function (h) { return h.dia; });
+      if (banner) textos.imagensCapa = [banner];
+
+      var cores = Object.assign({}, baseCores);
+      cores.dourado = valorDoCampo("perCorPrincipal");
+      cores.fundo = valorDoCampo("perCorFundo");
+      cores.texto = valorDoCampo("perCorTexto");
+      cores.escuro = valorDoCampo("perCorEscura");
+      cores.vermelho = valorDoCampo("perCorVermelha");
+
+      var dados = {
+        nome: valorDoCampo("perNome") || (rascunhoAtual && rascunhoAtual.nome) || restauranteAtual.nome,
+        textos: textos,
+        cores: cores,
+        fontes: { titulo: valorDoCampo("perFonteTitulo"), corpo: valorDoCampo("perFonteCorpo") },
+        layout_cardapio: valorDoCampo("perLayout") || "lista",
+        endereco: valorDoCampo("perEndereco") || null,
+        whatsapp: valorDoCampo("perWhatsapp").replace(/\D/g, "") || null,
+        instagram: valorDoCampo("perInstagram").replace(/^@/, "") || null,
+        mapa_url: valorDoCampo("perMapa") || null
+      };
+      if (logo) dados.logo_url = logo;
+      else if (rascunhoAtual && rascunhoAtual.logo_url) dados.logo_url = rascunhoAtual.logo_url;
+      if (favicon) dados.favicon_url = favicon;
+      else if (rascunhoAtual && rascunhoAtual.favicon_url) dados.favicon_url = rascunhoAtual.favicon_url;
+      if (banner) dados.banner_url = banner;
+      else if (rascunhoAtual && rascunhoAtual.banner_url) dados.banner_url = rascunhoAtual.banner_url;
+
+      return dados;
+    }
+
+    async function salvarRascunhoNoBanco(dados) {
+      if (!temColunaRascunho) return { ok: false, semColuna: true };
+      var pacote = Object.assign({}, capturarConfigPublicada(restauranteAtual), dados, { salvo_em: new Date().toISOString() });
+      var resultado = await supabaseClient.from("restaurants").update({ rascunho: pacote }).eq("id", restauranteAtualId);
+      if (resultado.error) {
+        if (erroColunaAusente(resultado.error)) { temColunaRascunho = false; return { ok: false, semColuna: true }; }
+        return { ok: false, erro: resultado.error.message };
+      }
+      rascunhoAtual = pacote;
+      return { ok: true, pacote: pacote };
+    }
+
+    async function registrarVersaoNoHistorico(configPublicada, observacao) {
+      if (!temTabelaHistorico) return { ok: false, semTabela: true };
+      var ultima = await supabaseClient
+        .from("restaurant_config_history")
+        .select("versao")
+        .eq("restaurant_id", restauranteAtualId)
+        .order("versao", { ascending: false })
+        .limit(1);
+      if (ultima.error) {
+        if (erroTabelaAusente(ultima.error)) { temTabelaHistorico = false; return { ok: false, semTabela: true }; }
+        return { ok: false, erro: ultima.error.message };
+      }
+      var proxima = (ultima.data && ultima.data.length ? ultima.data[0].versao : 0) + 1;
+      var insercao = await supabaseClient.from("restaurant_config_history").insert({
+        restaurant_id: restauranteAtualId,
+        versao: proxima,
+        configuracao: configPublicada,
+        observacao: observacao || "Publicação pelo painel"
+      });
+      if (insercao.error) {
+        if (erroTabelaAusente(insercao.error)) { temTabelaHistorico = false; return { ok: false, semTabela: true }; }
+        return { ok: false, erro: insercao.error.message };
+      }
+      return { ok: true, versao: proxima };
+    }
+
+    async function publicarPersonalizacao() {
+      if (!restauranteAtual || !restauranteAtualId) {
+        perStatus.textContent = "Abra a personalização de novo antes de publicar.";
+        return;
+      }
+
+      perStatus.textContent = "Publicando...";
+      var dados = await montarConfigDoFormulario();
+      if (!dados) return;
+
+      var atualizacao = Object.assign({}, dados);
+      if (temColunaRascunho) atualizacao.rascunho = null;
+
+      var atualizado = await supabaseClient.from("restaurants").update(atualizacao).eq("id", restauranteAtualId);
+      if (atualizado.error) {
+        perStatus.textContent = "Erro ao publicar: " + atualizado.error.message;
+        return;
+      }
+
+      var configNova = Object.assign({}, capturarConfigPublicada(restauranteAtual), dados);
+      restauranteAtual = Object.assign({}, restauranteAtual, dados, { rascunho: null });
+      rascunhoAtual = null;
+      aplicarMarcaRestaurante({ nome: dados.nome });
+      try { if (restauranteAtualSlug) localStorage.removeItem("narud_previa_" + restauranteAtualSlug); } catch (e) { /* sem armazenamento */ }
+
+      var historico = await registrarVersaoNoHistorico(configNova, "Publicação pelo painel");
+      var mensagem = "Publicado no site ✅";
+      if (historico.semTabela) mensagem += " (histórico desativado: rode o SQL supabase/etapa-e3-publicacao.sql no Supabase)";
+      else if (historico.erro) mensagem += " (histórico não registrado: " + historico.erro + ")";
+      perStatus.textContent = mensagem;
+      registrarAuditoria("pagina.publicou", { restaurante: restauranteAtualSlug, nome: dados.nome });
+      carregarHistorico();
+    }
+
+    async function restaurarVersaoDoHistorico(item) {
+      var config = item.configuracao || {};
+      if (!window.confirm("Restaurar e publicar a versão " + item.versao + "? O site passa a mostrar essa versão. A versão atual continua guardada no histórico.")) return;
+
+      perStatus.textContent = "Restaurando versão " + item.versao + "...";
+      var dados = {};
+      CAMPOS_PAGINA.forEach(function (campo) {
+        if (config[campo] !== undefined) dados[campo] = config[campo];
+      });
+
+      var atualizacao = Object.assign({}, dados);
+      if (temColunaRascunho) atualizacao.rascunho = null;
+
+      var atualizado = await supabaseClient.from("restaurants").update(atualizacao).eq("id", restauranteAtualId);
+      if (atualizado.error) {
+        perStatus.textContent = "Erro ao restaurar: " + atualizado.error.message;
+        return;
+      }
+
+      var configNova = Object.assign({}, capturarConfigPublicada(restauranteAtual), dados);
+      restauranteAtual = Object.assign({}, restauranteAtual, dados, { rascunho: null });
+      rascunhoAtual = null;
+      preencherPersonalizacao(restauranteAtual);
+      aplicarMarcaRestaurante({ nome: restauranteAtual.nome });
+      try { if (restauranteAtualSlug) localStorage.removeItem("narud_previa_" + restauranteAtualSlug); } catch (e) { /* sem armazenamento */ }
+
+      await registrarVersaoNoHistorico(configNova, "Restauração da versão " + item.versao);
+      registrarAuditoria("pagina.restaurou_versao", { restaurante: restauranteAtualSlug, versao: item.versao });
+      perStatus.textContent = "Versão " + item.versao + " restaurada e publicada no site ✅";
+      carregarHistorico();
+    }
+
+    async function carregarHistorico() {
+      if (!perHistorico) return;
+      if (!bancoConectado || !supabaseClient || !restauranteAtualId) {
+        perHistorico.textContent = "Conecte o banco de dados para ver o histórico.";
+        return;
+      }
+      perHistorico.textContent = "Carregando histórico...";
+      var resultado = await supabaseClient
+        .from("restaurant_config_history")
+        .select("id, versao, publicado_em, observacao, configuracao")
+        .eq("restaurant_id", restauranteAtualId)
+        .order("versao", { ascending: false })
+        .limit(20);
+
+      if (resultado.error) {
+        if (erroTabelaAusente(resultado.error)) {
+          temTabelaHistorico = false;
+          perHistorico.textContent = "Histórico ainda não ativado. Rode o SQL supabase/etapa-e3-publicacao.sql no Supabase.";
+          return;
+        }
+        perHistorico.textContent = "Erro ao carregar histórico: " + resultado.error.message;
+        return;
+      }
+
+      temTabelaHistorico = true;
+      var lista = resultado.data || [];
+      if (!lista.length) {
+        perHistorico.textContent = "Nenhuma versão registrada ainda. Ao publicar uma alteração, a versão publicada aparece aqui.";
+        return;
+      }
+
+      perHistorico.textContent = "";
+      lista.forEach(function (item, indice) {
+        var caixa = document.createElement("div");
+        caixa.className = "historico-item" + (indice === 0 ? " atual" : "");
+
+        var info = document.createElement("div");
+        info.className = "historico-info";
+
+        var titulo = document.createElement("div");
+        titulo.className = "historico-versao";
+        titulo.textContent = "Versão " + item.versao;
+        if (indice === 0) {
+          var selo = document.createElement("span");
+          selo.className = "selo";
+          selo.textContent = "atual";
+          titulo.appendChild(selo);
+        }
+        info.appendChild(titulo);
+
+        var meta = document.createElement("div");
+        meta.className = "historico-meta";
+        var dataTexto = "";
+        if (item.publicado_em) {
+          var data = new Date(item.publicado_em);
+          if (!isNaN(data.getTime())) dataTexto = data.toLocaleString("pt-BR");
+        }
+        meta.textContent = dataTexto + (item.observacao ? (dataTexto ? " · " : "") + item.observacao : "");
+        info.appendChild(meta);
+        caixa.appendChild(info);
+
+        if (indice > 0) {
+          var botao = document.createElement("button");
+          botao.type = "button";
+          botao.className = "btn-ghost historico-restaurar";
+          botao.textContent = "Restaurar esta versão";
+          botao.addEventListener("click", function () {
+            restaurarVersaoDoHistorico(item);
+          });
+          caixa.appendChild(botao);
+        }
+        perHistorico.appendChild(caixa);
+      });
+    }
+
+    if (salvarPersonalizacaoBtn) {
+      salvarPersonalizacaoBtn.addEventListener("click", publicarPersonalizacao);
+    }
+
+    if (rascunhoPersonalizacaoBtn) {
+      rascunhoPersonalizacaoBtn.addEventListener("click", async function () {
+        if (!restauranteAtual || !restauranteAtualId) {
+          perStatus.textContent = "Abra a personalização de novo antes de salvar o rascunho.";
+          return;
+        }
+        perStatus.textContent = "Salvando rascunho...";
+        var dados = await montarConfigDoFormulario();
+        if (!dados) return;
+        var salvo = await salvarRascunhoNoBanco(dados);
+        if (salvo.semColuna) {
+          perStatus.textContent = "Para salvar rascunho, rode o SQL supabase/etapa-e3-publicacao.sql no Supabase.";
+          return;
+        }
+        if (!salvo.ok) {
+          perStatus.textContent = "Erro ao salvar rascunho: " + salvo.erro;
+          return;
+        }
+        perStatus.textContent = "Rascunho salvo 💾 (ainda não publicado no site).";
+      });
+    }
+
+    if (previaPersonalizacaoBtn) {
+      previaPersonalizacaoBtn.addEventListener("click", async function () {
+        if (!restauranteAtual || !restauranteAtualId || !restauranteAtualSlug) {
+          perStatus.textContent = "Abra a personalização de novo antes de pré-visualizar.";
+          return;
+        }
+        perStatus.textContent = "Preparando pré-visualização...";
+        var dados = await montarConfigDoFormulario();
+        if (!dados) return;
+
+        if (temColunaRascunho) await salvarRascunhoNoBanco(dados);
+
+        var pacote = Object.assign({}, capturarConfigPublicada(restauranteAtual), dados);
+        try {
+          localStorage.setItem("narud_previa_" + restauranteAtualSlug, JSON.stringify(pacote));
+        } catch (e) {
+          perStatus.textContent = "Não foi possível guardar a prévia neste navegador.";
+          return;
+        }
+        perStatus.textContent = "Pré-visualização aberta em outra aba. Nada foi publicado no site ainda.";
+        window.open("index.html?r=" + encodeURIComponent(restauranteAtualSlug) + "&previa=1", "_blank");
+      });
+    }
+
+    if (verSiteBtn) {
+      verSiteBtn.addEventListener("click", function () {
+        var endereco = restauranteAtualSlug ? "index.html?r=" + encodeURIComponent(restauranteAtualSlug) : "index.html";
+        window.open(endereco, "_blank");
+      });
+    }
+
+    // ---------- Área master: clientes da plataforma ----------
+    var sectionMaster = document.getElementById("section-master");
+    var masterStatus = document.getElementById("masterStatus");
+    var masterCards = document.getElementById("masterCards");
+    var masterTbody = document.getElementById("masterTbody");
+    var masterAuditoria = document.getElementById("masterAuditoria");
+    var masterRecarregarBtn = document.getElementById("masterRecarregarBtn");
+    var masterModal = document.getElementById("masterModal");
+    var masterForm = document.getElementById("masterForm");
+    var masterModalFechar = document.getElementById("masterModalFechar");
+    var masterModalTitulo = document.getElementById("masterModalTitulo");
+    var masterErro = document.getElementById("masterErro");
+    var clientesMaster = [];
+    var donosPorRestaurante = {};
+
+    async function registrarAuditoria(acao, detalhes) {
+      if (!bancoConectado || !supabaseClient) return;
+      try {
+        var usuario = await supabaseClient.auth.getUser();
+        var uid = usuario && usuario.data && usuario.data.user ? usuario.data.user.id : null;
+        if (!uid) return;
+        await supabaseClient.from("admin_audit_logs").insert({
+          usuario_id: uid,
+          acao: acao,
+          detalhes: detalhes || {}
+        });
+      } catch (e) { /* a auditoria nunca bloqueia a ação */ }
+    }
+
+    function formatarDataHora(iso) {
+      if (!iso) return "";
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return "";
+      return d.toLocaleString("pt-BR");
+    }
+
+    function criarCardMetrica(rotulo, valor, dica) {
+      var card = document.createElement("div");
+      card.className = "card";
+      var l = document.createElement("p");
+      l.className = "label";
+      l.textContent = rotulo;
+      var v = document.createElement("p");
+      v.className = "value";
+      v.textContent = valor;
+      var h = document.createElement("p");
+      h.className = "hint";
+      h.textContent = dica || "";
+      card.appendChild(l);
+      card.appendChild(v);
+      card.appendChild(h);
+      return card;
+    }
+
+    function textoAuditoria(item) {
+      var d = item.detalhes || {};
+      var quem = d.nome || d.restaurante || "";
+      switch (item.acao) {
+        case "master.editou_cliente": return "Editou o cliente " + quem + " (plano " + (d.plano || "—") + (d.ativo === false ? ", suspenso" : ", ativo") + ")";
+        case "master.suspendeu_cliente": return "Suspendeu o site de " + quem;
+        case "master.reativou_cliente": return "Reativou o site de " + quem;
+        case "master.excluiu_cliente": return "Excluiu o cliente " + quem;
+        case "master.modo_suporte": return "Entrou em modo suporte no cliente " + (d.restaurante || "");
+        case "pagina.publicou": return "Publicou alterações na página de " + (d.nome || d.restaurante || "um cliente");
+        case "pagina.restaurou_versao": return "Restaurou a versão " + (d.versao !== undefined ? d.versao : "") + " da página de " + (d.restaurante || "");
+        default: return item.acao;
+      }
+    }
+
+    async function carregarAuditoriaMaster() {
+      if (!masterAuditoria) return;
+      masterAuditoria.textContent = "Carregando atividades...";
+      var resultado = await supabaseClient
+        .from("admin_audit_logs")
+        .select("id, usuario_id, acao, detalhes, created_at")
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (resultado.error) {
+        masterAuditoria.textContent = "Não foi possível ler o registro: " + resultado.error.message;
+        return;
+      }
+      var lista = resultado.data || [];
+      if (!lista.length) {
+        masterAuditoria.textContent = "Nenhuma atividade registrada ainda.";
+        return;
+      }
+
+      var ids = [];
+      lista.forEach(function (item) {
+        if (item.usuario_id && ids.indexOf(item.usuario_id) < 0) ids.push(item.usuario_id);
+      });
+      var emails = {};
+      if (ids.length) {
+        var perfis = await supabaseClient.from("profiles").select("id, email").in("id", ids);
+        (perfis.data || []).forEach(function (p) { emails[p.id] = p.email; });
+      }
+
+      masterAuditoria.textContent = "";
+      lista.forEach(function (item) {
+        var linha = document.createElement("div");
+        linha.className = "auditoria-item";
+        var acao = document.createElement("div");
+        acao.className = "auditoria-acao";
+        acao.textContent = textoAuditoria(item);
+        linha.appendChild(acao);
+        var meta = document.createElement("div");
+        meta.className = "auditoria-meta";
+        meta.textContent = formatarDataHora(item.created_at) + (item.usuario_id && emails[item.usuario_id] ? " · " + emails[item.usuario_id] : "");
+        linha.appendChild(meta);
+        masterAuditoria.appendChild(linha);
+      });
+    }
+
+    async function alternarAtivoCliente(cliente) {
+      var novoAtivo = cliente.ativo === false;
+      var pergunta = novoAtivo
+        ? "Reativar o site de " + cliente.nome + "? Ele volta ao ar."
+        : "Suspender o site de " + cliente.nome + "? O site sai do ar, mas todos os dados continuam guardados.";
+      if (!window.confirm(pergunta)) return;
+      masterStatus.textContent = "Atualizando...";
+      var resultado = await supabaseClient.from("restaurants").update({ ativo: novoAtivo }).eq("id", cliente.id);
+      if (resultado.error) {
+        masterStatus.textContent = "Erro: " + resultado.error.message;
+        return;
+      }
+      registrarAuditoria(novoAtivo ? "master.reativou_cliente" : "master.suspendeu_cliente", { restaurante: cliente.slug, nome: cliente.nome });
+      carregarMaster(cliente.nome + (novoAtivo ? " reativado ✅" : " suspenso ✅"));
+    }
+
+    async function excluirClienteMaster(cliente) {
+      var resposta = window.prompt("ATENÇÃO: excluir \"" + cliente.nome + "\" apaga cardápio, mesas, avaliações e histórico desse cliente. Digite o endereço (slug) \"" + cliente.slug + "\" para confirmar:");
+      if (resposta === null) return;
+      if (resposta.trim().toLowerCase() !== cliente.slug) {
+        masterStatus.textContent = "Exclusão cancelada: o texto digitado não confere.";
+        return;
+      }
+      masterStatus.textContent = "Excluindo...";
+      var resultado = await supabaseClient.from("restaurants").delete().eq("id", cliente.id);
+      if (resultado.error) {
+        masterStatus.textContent = "Erro ao excluir: " + resultado.error.message;
+        return;
+      }
+      registrarAuditoria("master.excluiu_cliente", { restaurante: cliente.slug, nome: cliente.nome });
+      if (restauranteAtualId === cliente.id) {
+        restauranteAtualId = null;
+        restauranteAtual = null;
+        restauranteAtualSlug = null;
+      }
+      carregarMaster(cliente.nome + " foi excluído.");
+    }
+
+    function montarLinhaCliente(cliente, contagens) {
+      var tr = document.createElement("tr");
+
+      var tdRest = document.createElement("td");
+      var nomeEl = document.createElement("div");
+      nomeEl.className = "celula-principal";
+      nomeEl.textContent = cliente.nome || "(sem nome)";
+      var slugEl = document.createElement("div");
+      slugEl.className = "celula-sub";
+      slugEl.textContent = "index.html?r=" + cliente.slug;
+      tdRest.appendChild(nomeEl);
+      tdRest.appendChild(slugEl);
+
+      var donos = donosPorRestaurante[cliente.id] || [];
+      var donoEl = document.createElement("div");
+      donoEl.className = "celula-sub";
+      donoEl.textContent = donos.length ? "Dono: " + donos.join(", ") : "Sem dono vinculado";
+      tdRest.appendChild(donoEl);
+      tr.appendChild(tdRest);
+
+      var tdSituacao = document.createElement("td");
+      var selo = document.createElement("span");
+      selo.className = "status " + (cliente.ativo === false ? "status-new" : "status-ready");
+      selo.textContent = cliente.ativo === false ? "Suspenso" : "Ativo";
+      tdSituacao.appendChild(selo);
+      tr.appendChild(tdSituacao);
+
+      var tdPlano = document.createElement("td");
+      tdPlano.textContent = cliente.plano || "base";
+      tr.appendChild(tdPlano);
+
+      var tdCardapio = document.createElement("td");
+      tdCardapio.textContent = (contagens.produtos[cliente.id] || 0) + " itens";
+      tr.appendChild(tdCardapio);
+
+      var tdMesas = document.createElement("td");
+      tdMesas.textContent = String(contagens.mesas[cliente.id] || 0);
+      tr.appendChild(tdMesas);
+
+      var tdAval = document.createElement("td");
+      tdAval.textContent = String(contagens.avaliacoes[cliente.id] || 0);
+      tr.appendChild(tdAval);
+
+      var tdAcoes = document.createElement("td");
+      var acoes = document.createElement("div");
+      acoes.className = "acoes-linha";
+
+      var btnEditar = document.createElement("button");
+      btnEditar.type = "button";
+      btnEditar.className = "btn-ghost";
+      btnEditar.textContent = "Editar";
+      btnEditar.addEventListener("click", function () { abrirModalMaster(cliente); });
+
+      var btnSituacao = document.createElement("button");
+      btnSituacao.type = "button";
+      btnSituacao.className = "btn-ghost";
+      btnSituacao.textContent = cliente.ativo === false ? "Reativar" : "Suspender";
+      btnSituacao.addEventListener("click", function () { alternarAtivoCliente(cliente); });
+
+      var btnExcluir = document.createElement("button");
+      btnExcluir.type = "button";
+      btnExcluir.className = "btn-perigo";
+      btnExcluir.textContent = "Excluir";
+      btnExcluir.addEventListener("click", function () { excluirClienteMaster(cliente); });
+
+      acoes.appendChild(btnEditar);
+      acoes.appendChild(btnSituacao);
+      acoes.appendChild(btnExcluir);
+      tdAcoes.appendChild(acoes);
+      tr.appendChild(tdAcoes);
+
+      return tr;
+    }
+
+    async function carregarMaster(mensagemFinal) {
+      if (!sectionMaster || !masterStatus || !masterTbody) return;
+      if (!bancoConectado || !supabaseClient) {
+        masterStatus.textContent = "Conecte o banco de dados para ver os clientes.";
+        return;
+      }
+
+      masterStatus.textContent = "Carregando clientes...";
+      var resultado = await supabaseClient
+        .from("restaurants")
+        .select("id, slug, nome, ativo, plano, modulos, created_at, updated_at")
+        .order("created_at", { ascending: true });
+      if (resultado.error) {
+        masterStatus.textContent = "Erro ao carregar clientes: " + resultado.error.message;
+        return;
+      }
+      clientesMaster = resultado.data || [];
+
+      // Donos (contas de login ligadas a cada restaurante)
+      donosPorRestaurante = {};
+      var perfis = await supabaseClient.from("profiles").select("id, email, role, restaurant_id, ativo");
+      (perfis.data || []).forEach(function (p) {
+        if (!p.restaurant_id) return;
+        if (!donosPorRestaurante[p.restaurant_id]) donosPorRestaurante[p.restaurant_id] = [];
+        donosPorRestaurante[p.restaurant_id].push(p.email + (p.role === "super_admin" ? " (master)" : p.ativo === false ? " (inativo)" : ""));
+      });
+
+      var contagens = { produtos: {}, categorias: {}, mesas: {}, avaliacoes: {} };
+      var respostas = await Promise.all([
+        supabaseClient.from("products").select("restaurant_id, disponivel"),
+        supabaseClient.from("categories").select("restaurant_id"),
+        supabaseClient.from("tables").select("restaurant_id"),
+        supabaseClient.from("reviews").select("restaurant_id")
+      ]);
+
+      function contar(linhas, filtrar) {
+        var mapa = {};
+        (linhas || []).forEach(function (linha) {
+          if (!linha || !linha.restaurant_id) return;
+          if (filtrar && !filtrar(linha)) return;
+          mapa[linha.restaurant_id] = (mapa[linha.restaurant_id] || 0) + 1;
+        });
+        return mapa;
+      }
+
+      contagens.produtos = contar(respostas[0].data, function (p) { return p.disponivel !== false; });
+      contagens.categorias = contar(respostas[1].data);
+      contagens.mesas = contar(respostas[2].data);
+      contagens.avaliacoes = contar(respostas[3].data);
+
+      var ativos = 0;
+      var suspensos = 0;
+      var totalItens = 0;
+      clientesMaster.forEach(function (c) {
+        if (c.ativo === false) suspensos++; else ativos++;
+        totalItens += contagens.produtos[c.id] || 0;
+      });
+      var totalAval = 0;
+      Object.keys(contagens.avaliacoes).forEach(function (k) { totalAval += contagens.avaliacoes[k]; });
+
+      masterCards.textContent = "";
+      masterCards.appendChild(criarCardMetrica("Clientes ativos", String(ativos), "Com site no ar"));
+      masterCards.appendChild(criarCardMetrica("Suspensos", String(suspensos), "Dados guardados"));
+      masterCards.appendChild(criarCardMetrica("Itens no cardápio", String(totalItens), "Disponíveis no site"));
+      masterCards.appendChild(criarCardMetrica("Avaliações", String(totalAval), "Recebidas pelos clientes"));
+
+      masterTbody.textContent = "";
+      if (!clientesMaster.length) {
+        masterStatus.textContent = "Nenhum restaurante cadastrado ainda.";
+      } else {
+        clientesMaster.forEach(function (cliente) {
+          masterTbody.appendChild(montarLinhaCliente(cliente, contagens));
+        });
+        masterStatus.textContent = mensagemFinal || (clientesMaster.length + " cliente(s) carregado(s).");
+      }
+
+      carregarAuditoriaMaster();
+    }
+
+    function preencherModulosMaster(modulos) {
+      var caixa = document.getElementById("masterModulos");
+      if (!caixa) return;
+      caixa.querySelectorAll('input[type="checkbox"]').forEach(function (chk) {
+        chk.checked = !!(modulos && modulos[chk.value] === true);
+      });
+    }
+
+    function abrirModalMaster(cliente) {
+      if (!masterModal || !cliente) return;
+      document.getElementById("masterEditId").value = cliente.id;
+      document.getElementById("masterNome").value = cliente.nome || "";
+      document.getElementById("masterSlug").value = cliente.slug || "";
+
+      var selectPlano = document.getElementById("masterPlano");
+      var planoAtual = cliente.plano || "base";
+      var existe = false;
+      Array.prototype.forEach.call(selectPlano.options, function (op) {
+        if (op.value === planoAtual) existe = true;
+      });
+      if (!existe) {
+        var nova = document.createElement("option");
+        nova.value = planoAtual;
+        nova.textContent = planoAtual;
+        selectPlano.appendChild(nova);
+      }
+      selectPlano.value = planoAtual;
+
+      document.getElementById("masterAtivo").value = cliente.ativo === false ? "0" : "1";
+      var donos = donosPorRestaurante[cliente.id] || [];
+      document.getElementById("masterDonoEmail").value = donos.length
+        ? donos.map(function (d) { return d.replace(/ \((master|inativo)\)$/, ""); }).join(", ")
+        : "";
+      preencherModulosMaster(cliente.modulos || {});
+      masterErro.textContent = "";
+      masterModalTitulo.textContent = "Editar cliente";
+      masterModal.classList.remove("hidden");
+    }
+
+    function fecharModalMaster() {
+      if (masterModal) masterModal.classList.add("hidden");
+    }
+
+    async function vincularDono(email, restaurantId, papelDesejado) {
+      var limpo = String(email || "").trim().toLowerCase();
+      if (!limpo) return null;
+      var busca = await supabaseClient
+        .from("profiles")
+        .select("id, email, role, restaurant_id")
+        .ilike("email", limpo)
+        .limit(1);
+      if (busca.error) return { erro: busca.error.message };
+      if (!busca.data || !busca.data.length) return { naoEncontrado: true };
+
+      var perfil = busca.data[0];
+      if (perfil.role === "super_admin") return { aviso: "Esse e-mail é do master da plataforma e não foi alterado." };
+
+      var atualiza = await supabaseClient
+        .from("profiles")
+        .update({ restaurant_id: restaurantId, role: papelDesejado || "gerente", ativo: true })
+        .eq("id", perfil.id);
+      if (atualiza.error) return { erro: atualiza.error.message };
+      return { ok: true, email: perfil.email };
+    }
+
+    function mensagemVinculo(vinculo) {
+      if (!vinculo) return "";
+      if (vinculo.ok) return " Acesso do dono vinculado (" + vinculo.email + ").";
+      if (vinculo.naoEncontrado) return " O e-mail do dono não foi encontrado: crie a conta dele no Supabase (Authentication → Users) e tente de novo.";
+      if (vinculo.aviso) return " " + vinculo.aviso;
+      if (vinculo.erro) return " Não foi possível vincular o dono: " + vinculo.erro;
+      return "";
+    }
+
+    if (masterForm) {
+      masterForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        var id = document.getElementById("masterEditId").value;
+        var cliente = clientesMaster.find(function (c) { return c.id === id; });
+        if (!cliente) {
+          masterErro.textContent = "Cliente não encontrado. Feche e recarregue a lista.";
+          return;
+        }
+        var nome = document.getElementById("masterNome").value.trim();
+        if (!nome) {
+          masterErro.textContent = "Informe o nome do estabelecimento.";
+          return;
+        }
+        var modulos = Object.assign({}, cliente.modulos || {});
+        document.querySelectorAll('#masterModulos input[type="checkbox"]').forEach(function (chk) {
+          modulos[chk.value] = chk.checked;
+        });
+        var dados = {
+          nome: nome,
+          plano: document.getElementById("masterPlano").value,
+          ativo: document.getElementById("masterAtivo").value === "1",
+          modulos: modulos
+        };
+        masterErro.textContent = "";
+        var botaoSalvar = masterForm.querySelector('button[type="submit"]');
+        if (botaoSalvar) botaoSalvar.disabled = true;
+        var atualizado = await supabaseClient.from("restaurants").update(dados).eq("id", id);
+        if (botaoSalvar) botaoSalvar.disabled = false;
+        if (atualizado.error) {
+          masterErro.textContent = "Erro ao salvar: " + atualizado.error.message;
+          return;
+        }
+        registrarAuditoria("master.editou_cliente", { restaurante: cliente.slug, nome: nome, plano: dados.plano, ativo: dados.ativo });
+
+        var emailDono = document.getElementById("masterDonoEmail").value.split(/[;,\s]+/).filter(Boolean)[0];
+        var vinculo = emailDono ? await vincularDono(emailDono, id) : null;
+
+        fecharModalMaster();
+        carregarMaster("Cliente atualizado ✅" + mensagemVinculo(vinculo));
+      });
+    }
+
+    if (masterModalFechar) masterModalFechar.addEventListener("click", fecharModalMaster);
+    if (masterModal) {
+      masterModal.addEventListener("click", function (event) {
+        if (event.target === masterModal) fecharModalMaster();
+      });
+    }
+
+    var masterSuporteBtn = document.getElementById("masterSuporteBtn");
+    if (masterSuporteBtn) {
+      masterSuporteBtn.addEventListener("click", function () {
+        var id = document.getElementById("masterEditId").value;
+        var cliente = clientesMaster.find(function (c) { return c.id === id; });
+        if (!cliente) return;
+        restauranteAtualId = cliente.id;
+        restauranteAtual = null;
+        restauranteAtualSlug = cliente.slug;
+        fecharModalMaster();
+        registrarAuditoria("master.modo_suporte", { restaurante: cliente.slug, nome: cliente.nome });
+        var destino = document.querySelector('.side-btn[data-section="personalizacao"]');
+        if (destino) destino.click();
+      });
+    }
+
+    var masterVerSiteBtn = document.getElementById("masterVerSiteBtn");
+    if (masterVerSiteBtn) {
+      masterVerSiteBtn.addEventListener("click", function () {
+        var slug = document.getElementById("masterSlug").value;
+        if (slug) window.open("index.html?r=" + encodeURIComponent(slug), "_blank");
+      });
+    }
+
+    if (masterRecarregarBtn) masterRecarregarBtn.addEventListener("click", carregarMaster);
+
+    // ---------- Novo cliente (modelo padrão duplicável) ----------
+    var novoClienteModal = document.getElementById("novoClienteModal");
+    var novoClienteForm = document.getElementById("novoClienteForm");
+    var novoClienteErro = document.getElementById("novoClienteErro");
+    var novoClienteModelo = document.getElementById("novoClienteModelo");
+    var novoClienteBtn = document.getElementById("novoClienteBtn");
+
+    var CATEGORIAS_PADRAO = ["Entradas", "Pratos principais", "Bebidas", "Sobremesas"];
+    var CORES_PADRAO = {
+      fundo: "#faf7f1",
+      superficie: "#ffffff",
+      texto: "#1c1813",
+      textoFraco: "#6f655a",
+      dourado: "#c8a24a",
+      douradoEscuro: "#9c7a25",
+      ambar: "#e8c97a",
+      vermelho: "#b3261e",
+      escuro: "#141110",
+      whatsapp: "#25d366"
+    };
+
+    function gerarSlug(nome) {
+      return String(nome || "")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 48);
+    }
+
+    function textosPadrao(nome) {
+      return {
+        slogan: "Bem-vindo ao " + nome,
+        boasVindas: "Cardápio, horários e contato.",
+        sobreTitulo: "Nossa história",
+        sobreTexto1: "Conte aqui a história do " + nome + " na seção Personalização do painel.",
+        sobreTexto2: "",
+        citacao: "",
+        citacaoAutor: "",
+        cardapioTitulo: "Nosso cardápio",
+        cardapioSubtitulo: "Escolha uma categoria e confira.",
+        horariosTitulo: "Horários e localização",
+        botaoWhatsapp: "Falar no WhatsApp",
+        rodape: "Um produto Narud Menu · DN System",
+        selos: [],
+        horarios: [],
+        telefones: ""
+      };
+    }
+
+    function abrirNovoCliente() {
+      if (!novoClienteModal) return;
+      novoClienteModelo.textContent = "";
+      var opcaoPadrao = document.createElement("option");
+      opcaoPadrao.value = "";
+      opcaoPadrao.textContent = "Modelo padrão (Narud)";
+      novoClienteModelo.appendChild(opcaoPadrao);
+      clientesMaster.forEach(function (c) {
+        var op = document.createElement("option");
+        op.value = c.id;
+        op.textContent = "Copiar de: " + c.nome;
+        novoClienteModelo.appendChild(op);
+      });
+      novoClienteForm.reset();
+      novoClienteErro.textContent = "";
+      novoClienteModal.classList.remove("hidden");
+      document.getElementById("novoClienteNome").focus();
+    }
+
+    function fecharNovoCliente() {
+      if (novoClienteModal) novoClienteModal.classList.add("hidden");
+    }
+
+    if (novoClienteBtn) novoClienteBtn.addEventListener("click", abrirNovoCliente);
+    var novoClienteFechar = document.getElementById("novoClienteFechar");
+    if (novoClienteFechar) novoClienteFechar.addEventListener("click", fecharNovoCliente);
+    var novoClienteCancelar = document.getElementById("novoClienteCancelar");
+    if (novoClienteCancelar) novoClienteCancelar.addEventListener("click", fecharNovoCliente);
+    if (novoClienteModal) {
+      novoClienteModal.addEventListener("click", function (event) {
+        if (event.target === novoClienteModal) fecharNovoCliente();
+      });
+    }
+
+    async function criarClienteMaster() {
+      var nome = document.getElementById("novoClienteNome").value.trim();
+      if (!nome) {
+        novoClienteErro.textContent = "Informe o nome do estabelecimento.";
+        return;
+      }
+
+      var slugBase = gerarSlug(document.getElementById("novoClienteSlug").value || nome);
+      if (!slugBase) {
+        novoClienteErro.textContent = "O endereço do site ficou vazio. Use letras e números.";
+        return;
+      }
+      var slug = slugBase;
+      var contador = 2;
+      while (clientesMaster.some(function (c) { return c.slug === slug; })) {
+        slug = slugBase + "-" + contador;
+        contador++;
+      }
+
+      var modeloId = novoClienteModelo.value;
+      var modelo = null;
+      if (modeloId) {
+        var buscaModelo = await supabaseClient
+          .from("restaurants")
+          .select("cores, fontes, layout_cardapio, modulos")
+          .eq("id", modeloId)
+          .single();
+        if (!buscaModelo.error) modelo = buscaModelo.data;
+      }
+
+      var cores = modelo && modelo.cores && Object.keys(modelo.cores).length ? modelo.cores : CORES_PADRAO;
+      var fontes = modelo && modelo.fontes && Object.keys(modelo.fontes).length ? modelo.fontes : { titulo: "Oswald", corpo: "Inter" };
+      var modulos = modelo && modelo.modulos && Object.keys(modelo.modulos).length
+        ? modelo.modulos
+        : { cardapio: true, avaliacoes: true, mesas: true, qr_code: true, equipe: true };
+
+      novoClienteErro.textContent = "";
+      var botaoCriar = novoClienteForm.querySelector('button[type="submit"]');
+      if (botaoCriar) botaoCriar.disabled = true;
+
+      var criacao = await supabaseClient
+        .from("restaurants")
+        .insert({
+          slug: slug,
+          nome: nome,
+          ativo: true,
+          plano: "base",
+          modulos: modulos,
+          cores: cores,
+          fontes: fontes,
+          layout_cardapio: (modelo && modelo.layout_cardapio) || "lista",
+          textos: textosPadrao(nome)
+        })
+        .select("id")
+        .single();
+
+      if (botaoCriar) botaoCriar.disabled = false;
+      if (criacao.error) {
+        novoClienteErro.textContent = "Erro ao criar o cliente: " + criacao.error.message;
+        return;
+      }
+      var novoId = criacao.data.id;
+
+      // Categorias: copia os nomes do modelo (ou usa as básicas)
+      var nomesCategorias = CATEGORIAS_PADRAO.slice();
+      if (modeloId) {
+        var catsModelo = await supabaseClient
+          .from("categories")
+          .select("nome")
+          .eq("restaurant_id", modeloId)
+          .order("ordem", { ascending: true });
+        if (!catsModelo.error && catsModelo.data && catsModelo.data.length) {
+          nomesCategorias = catsModelo.data.map(function (c) { return c.nome; });
+        }
+      }
+      var criadas = 0;
+      var ignoradas = 0;
+      for (var i = 0; i < nomesCategorias.length; i++) {
+        var cat = await supabaseClient.from("categories").insert({
+          restaurant_id: novoId,
+          nome: nomesCategorias[i],
+          ordem: i + 1
+        });
+        if (cat.error) ignoradas++; else criadas++;
+      }
+
+      // Dono (se a conta de login já existir)
+      var emailDono = document.getElementById("novoClienteDono").value.trim();
+      var vinculo = emailDono ? await vincularDono(emailDono, novoId) : null;
+
+      registrarAuditoria("master.criou_cliente", { restaurante: slug, nome: nome, modelo: modeloId || "padrao" });
+      fecharNovoCliente();
+      carregarMaster("Cliente \"" + nome + "\" criado ✅ (" + criadas + " categorias" +
+        (ignoradas ? ", " + ignoradas + " já existiam em outro cliente" : "") + ")." +
+        mensagemVinculo(vinculo) +
+        (ignoradas ? " Para cada cliente ter suas próprias categorias com os mesmos nomes, rode o SQL supabase/etapa-g-categorias-por-cliente.sql no Supabase." : ""));
+    }
+
+    if (novoClienteForm) {
+      novoClienteForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        criarClienteMaster();
+      });
+    }
+
+    // ---------- Tema do painel (claro/escuro) ----------
+    var temaSwitch = document.getElementById("temaSwitch");
+
+    function aplicarTemaPainel(escuro) {
+      document.body.classList.toggle("painel-claro", !escuro);
+      if (temaSwitch) temaSwitch.checked = escuro;
+      try { localStorage.setItem("narud_painel_escuro", escuro ? "1" : "0"); } catch (e) { /* navegador sem armazenamento */ }
+    }
+
+    if (temaSwitch) {
+      temaSwitch.addEventListener("change", function () {
+        aplicarTemaPainel(temaSwitch.checked);
+      });
+      aplicarTemaPainel(localStorage.getItem("narud_painel_escuro") === "1");
+    }
+
+    // Atalhos do dashboard
+    document.querySelectorAll(".atalho").forEach(function (botao) {
+      botao.addEventListener("click", function () {
+        var destino = document.querySelector('.side-btn[data-section="' + botao.getAttribute("data-atalho") + '"]');
+        if (destino) destino.click();
+      });
+    });
+
+    // Botão ➕: abre o cardápio e já foca o formulário de novo item
+    function irParaNovoProduto() {
+      var destino = document.querySelector('.side-btn[data-section="produtos"]');
+      if (destino) destino.click();
+      if (novoNome) novoNome.focus();
+    }
+
+    var novoProdutoAtalho = document.getElementById("novoProdutoAtalho");
+    if (novoProdutoAtalho) novoProdutoAtalho.addEventListener("click", irParaNovoProduto);
+
+    var barraNovo = document.getElementById("barraNovo");
+    if (barraNovo) barraNovo.addEventListener("click", irParaNovoProduto);
+
+    var barraInicio = document.getElementById("barraInicio");
+    if (barraInicio) barraInicio.addEventListener("click", function () {
+      var inicial = document.querySelector('.side-btn[data-section="dashboard"]');
+      if (inicial) inicial.click();
+    });
+
+    // ---------- Calculadora ----------
+    var calcFundo = document.getElementById("calcFundo");
+    var calcTela = document.getElementById("calcTela");
+    var calcValor = "0";
+    var calcAnterior = null;
+    var calcOperacao = null;
+    var calcNovoNumero = true;
+
+    function calcAtualizarTela() {
+      if (calcTela) calcTela.value = calcValor.replace(".", ",");
+    }
+
+    function calcDigito(digito) {
+      if (calcValor === "Erro" || calcNovoNumero) {
+        calcValor = digito;
+        calcNovoNumero = false;
+      } else {
+        calcValor = calcValor === "0" ? digito : calcValor + digito;
+      }
+      calcAtualizarTela();
+    }
+
+    function calcPonto() {
+      if (calcValor === "Erro" || calcNovoNumero) {
+        calcValor = "0.";
+        calcNovoNumero = false;
+      } else if (calcValor.indexOf(".") < 0) {
+        calcValor += ".";
+      }
+      calcAtualizarTela();
+    }
+
+    function calcOperador(operacao) {
+      if (calcValor === "Erro") return;
+      if (calcOperacao !== null && !calcNovoNumero) calcIgual();
+      calcAnterior = Number(calcValor);
+      calcOperacao = operacao;
+      calcNovoNumero = true;
+    }
+
+    function calcIgual() {
+      if (calcOperacao === null || calcAnterior === null || calcValor === "Erro") return;
+      var atual = Number(calcValor);
+      var resultado = calcAnterior;
+      if (calcOperacao === "+") resultado += atual;
+      if (calcOperacao === "-") resultado -= atual;
+      if (calcOperacao === "×") resultado *= atual;
+      if (calcOperacao === "÷") resultado = atual === 0 ? NaN : resultado / atual;
+      calcValor = isNaN(resultado) ? "Erro" : String(Math.round(resultado * 1e10) / 1e10);
+      calcAnterior = null;
+      calcOperacao = null;
+      calcNovoNumero = true;
+      calcAtualizarTela();
+    }
+
+    function calcLimpar() {
+      calcValor = "0";
+      calcAnterior = null;
+      calcOperacao = null;
+      calcNovoNumero = true;
+      calcAtualizarTela();
+    }
+
+    function calcApagar() {
+      if (calcNovoNumero || calcValor === "Erro") { calcLimpar(); return; }
+      calcValor = calcValor.length > 1 ? calcValor.slice(0, -1) : "0";
+      calcAtualizarTela();
+    }
+
+    function abrirCalculadora() {
+      if (!calcFundo) return;
+      calcFundo.classList.remove("hidden");
+      calcAtualizarTela();
+    }
+
+    function fecharCalculadora() {
+      if (calcFundo) calcFundo.classList.add("hidden");
+    }
+
+    var barraCalc = document.getElementById("barraCalc");
+    if (barraCalc) barraCalc.addEventListener("click", abrirCalculadora);
+    var calcAtalho = document.getElementById("calcAtalho");
+    if (calcAtalho) calcAtalho.addEventListener("click", abrirCalculadora);
+    var calcFechar = document.getElementById("calcFechar");
+    if (calcFechar) calcFechar.addEventListener("click", fecharCalculadora);
+    if (calcFundo) {
+      calcFundo.addEventListener("click", function (event) {
+        if (event.target === calcFundo) fecharCalculadora();
+      });
+    }
+
+    var calcTeclas = document.querySelector(".calc-teclas");
+    if (calcTeclas) {
+      calcTeclas.addEventListener("click", function (event) {
+        var botao = event.target.closest("button");
+        if (!botao) return;
+        var acao = botao.getAttribute("data-calc");
+        if (acao === "digito") calcDigito(botao.getAttribute("data-valor"));
+        else if (acao === "op") calcOperador(botao.getAttribute("data-op"));
+        else if (acao === "ponto") calcPonto();
+        else if (acao === "igual") calcIgual();
+        else if (acao === "apagar") calcApagar();
+        else if (acao === "limpar") calcLimpar();
+      });
+    }
+
+    // Botão de menu no celular
+    if (menuToggleBtn && sidebar) {
+      menuToggleBtn.addEventListener("click", function () {
+        sidebar.classList.toggle("open");
+      });
+
+      // Recolhe o menu ao tocar fora dele
+      document.addEventListener("click", function (event) {
+        if (!sidebar.classList.contains("open")) return;
+        if (sidebar.contains(event.target)) return;
+        if (menuToggleBtn.contains(event.target)) return;
+        sidebar.classList.remove("open");
+      });
+    }
+
+    // Navegação lateral
+    var botoes = document.querySelectorAll(".side-btn");
+    botoes.forEach(function (botao) {
+      botao.addEventListener("click", function () {
+        botoes.forEach(function (b) { b.classList.remove("active"); });
+        botao.classList.add("active");
+        sidebar.classList.remove("open");
+
+        var chave = botao.getAttribute("data-section");
+        [sectionDashboard, sectionProdutos, sectionModulo, sectionSeguranca, sectionPersonalizacao, sectionMaster].forEach(function (secao) {
+          if (secao) secao.classList.add("hidden");
+        });
+
+        if (chave === "dashboard") {
+          sectionDashboard.classList.remove("hidden");
+          return;
+        }
+
+        if (chave === "produtos" && sectionProdutos) {
+          sectionProdutos.classList.remove("hidden");
+          carregarProdutos();
+          return;
+        }
+
+        if (chave === "seguranca" && sectionSeguranca) {
+          sectionSeguranca.classList.remove("hidden");
+          carregarSeguranca();
+          return;
+        }
+
+        if (chave === "personalizacao" && sectionPersonalizacao) {
+          sectionPersonalizacao.classList.remove("hidden");
+          carregarPersonalizacao();
+          return;
+        }
+
+        if (chave === "master" && sectionMaster && areaAtual === "master") {
+          sectionMaster.classList.remove("hidden");
+          carregarMaster();
+          return;
+        }
+
+        var modulo = modulos[chave];
+        if (modulo) {
+          sectionModulo.classList.remove("hidden");
+          moduloTitulo.textContent = modulo.titulo;
+          moduloLead.textContent = modulo.lead;
+          moduloTexto.textContent = modulo.texto;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

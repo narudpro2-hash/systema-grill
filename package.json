@@ -1,0 +1,9 @@
+{
+  "name": "systema-grill",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Site publico e painel administrativo do restaurante Systema Grill (DN SYSTEM)",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

@@ -1,0 +1,619 @@
+/* =========================================================
+   Systema Grill — interações da página pública
+   ========================================================= */
+
+// ---------- 0) Carrossel automático da capa ----------
+let intervaloCarrossel = null;
+
+function iniciarCarrossel() {
+  if (intervaloCarrossel) clearInterval(intervaloCarrossel);
+  const slides = document.querySelectorAll(".hero-carrossel img");
+  if (slides.length < 2) return;
+  let slideAtual = 0;
+  intervaloCarrossel = setInterval(() => {
+    slides[slideAtual].classList.remove("ativa");
+    slideAtual = (slideAtual + 1) % slides.length;
+    slides[slideAtual].classList.add("ativa");
+  }, 5500);
+}
+
+iniciarCarrossel();
+
+// ---------- 1) Menu no celular ----------const menuToggle = document.getElementById("menuToggle");
+const navLinks = document.getElementById("navLinks");
+
+if (menuToggle && navLinks) {
+  const fecharMenu = () => {
+    navLinks.classList.remove("open");
+    menuToggle.setAttribute("aria-expanded", "false");
+    menuToggle.setAttribute("aria-label", "Abrir menu");
+  };
+
+  menuToggle.addEventListener("click", () => {
+    const aberto = navLinks.classList.toggle("open");
+    menuToggle.setAttribute("aria-expanded", String(aberto));
+    menuToggle.setAttribute("aria-label", aberto ? "Fechar menu" : "Abrir menu");
+  });
+
+  navLinks.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", fecharMenu);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") fecharMenu();
+  });
+}
+
+// ---------- 2) Cardápio ----------
+const menuContainer = document.getElementById("menuContainer");
+const filtersContainer = document.getElementById("filters");
+
+function formatarPreco(valor) {
+  const numero = Number(valor === null || valor === undefined || valor === "" ? 0 : valor);
+  if (isNaN(numero)) return String(valor);
+  return numero.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function criarCategoria(dados) {
+  const secao = document.createElement("div");
+  secao.className = "menu-category";
+  secao.dataset.grupo = dados.grupo;
+
+  const titulo = document.createElement("h3");
+  titulo.textContent = dados.categoria;
+  secao.appendChild(titulo);
+
+  const grade = document.createElement("div");
+  grade.className = "menu-grid";
+
+  dados.itens.forEach((item) => {
+    const artigo = document.createElement("article");
+    artigo.className = "menu-item";
+
+    if (item.img) {
+      const foto = document.createElement("img");
+      foto.src = item.img;
+      foto.alt = "";
+      foto.className = "menu-item-foto";
+      foto.loading = "lazy";
+      artigo.appendChild(foto);
+    }
+
+    const cabecalho = document.createElement("div");
+    cabecalho.className = "menu-item-head";
+
+    const nome = document.createElement("h4");
+    nome.textContent = item.nome;
+    cabecalho.appendChild(nome);
+
+    const preco = formatarPreco(item.preco);
+    if (preco) {
+      const selo = document.createElement("span");
+      selo.className = "price";
+      selo.textContent = preco;
+      cabecalho.appendChild(selo);
+    }
+
+    artigo.appendChild(cabecalho);
+
+    if (item.desc) {
+      const descricao = document.createElement("p");
+      descricao.textContent = item.desc;
+      artigo.appendChild(descricao);
+    }
+
+    grade.appendChild(artigo);
+  });
+
+  secao.appendChild(grade);
+  return secao;
+}
+
+function renderizarCardapio(filtro) {
+  if (!menuContainer || !window.CARDAPIO) return;
+  menuContainer.textContent = "";
+
+  let itensMostrados = 0;
+  window.CARDAPIO.forEach((categoria) => {
+    if (filtro !== "todos" && categoria.categoria !== filtro) return;
+    menuContainer.appendChild(criarCategoria(categoria));
+    itensMostrados += (categoria.itens || []).length;
+  });
+
+  const nota = document.createElement("p");
+  nota.className = "menu-note";
+  nota.textContent = itensMostrados
+    ? "Valores em atualização pelo restaurante. Para outros itens, consulte o garçom."
+    : "Cardápio em breve. Enquanto isso, fale com o restaurante pelo WhatsApp ou consulte o garçom.";
+  menuContainer.appendChild(nota);
+}
+
+// Guias geradas a partir das categorias originais do cardápio
+function criarGuias() {
+  if (!filtersContainer || !window.CARDAPIO) return;
+
+  const nomes = ["todos"];
+  window.CARDAPIO.forEach((categoria) => {
+    if (nomes.indexOf(categoria.categoria) < 0) nomes.push(categoria.categoria);
+  });
+
+  filtersContainer.textContent = "";
+
+  nomes.forEach((nome, indice) => {
+    const botao = document.createElement("button");
+    botao.className = "filter-btn" + (indice === 0 ? " active" : "");
+    botao.type = "button";
+    botao.setAttribute("role", "tab");
+    botao.setAttribute("aria-selected", indice === 0 ? "true" : "false");
+    botao.dataset.filter = nome;
+    botao.textContent = nome === "todos" ? "Todos" : nome;
+
+    botao.addEventListener("click", () => {
+      filtersContainer.querySelectorAll(".filter-btn").forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+      });
+      botao.classList.add("active");
+      botao.setAttribute("aria-selected", "true");
+      renderizarCardapio(nome);
+    });
+
+    filtersContainer.appendChild(botao);
+  });
+}
+
+criarGuias();
+renderizarCardapio("todos");
+
+// ---------- 5) Página pública lida do banco (por cliente) ----------
+const clientePublico = (function () {
+  const config = window.SYSTEMA_GRILL_CONFIG || {};
+  if (!config.supabaseUrl || !config.supabaseAnonKey || !window.supabase) return null;
+  return window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+})();
+let emPrevia = false;
+
+function esconderElemento(el) { if (el) el.style.display = "none"; }
+function mostrarElemento(el) { if (el) { el.style.display = ""; el.classList.remove("hidden"); } }
+
+function aplicarTexto(id, valor) {
+  const elemento = document.getElementById(id);
+  if (elemento && valor !== undefined && valor !== null && String(valor).trim() !== "") {
+    elemento.textContent = valor;
+  }
+}
+
+function aplicarTextoOuEsconder(id, valor) {
+  const elemento = document.getElementById(id);
+  if (!elemento) return;
+  if (valor === undefined || valor === null || String(valor).trim() === "") {
+    esconderElemento(elemento);
+    return;
+  }
+  mostrarElemento(elemento);
+  elemento.textContent = valor;
+}
+
+function aplicarNomeMarca(elemento, nome) {
+  if (!elemento || !nome) return;
+  elemento.textContent = "";
+  const partes = nome.trim().split(/\s+/);
+  elemento.appendChild(document.createTextNode(partes[0]));
+  if (partes.length > 1) {
+    elemento.appendChild(document.createTextNode(" "));
+    const destaque = document.createElement("span");
+    destaque.textContent = partes.slice(1).join(" ");
+    elemento.appendChild(destaque);
+  }
+}
+
+function definirMeta(seletor, valor) {
+  if (!valor) return;
+  const elemento = document.querySelector(seletor);
+  if (elemento) elemento.setAttribute("content", valor);
+}
+
+function caminhoAbsoluto(caminho) {
+  try {
+    return new URL(caminho, window.location.href).href;
+  } catch (e) {
+    return caminho;
+  }
+}
+
+function aplicarCores(cores) {
+  const mapa = {
+    fundo: "--bg", superficie: "--surface", texto: "--ink", textoFraco: "--muted",
+    dourado: "--gold", douradoEscuro: "--gold-deep", ambar: "--amber",
+    vermelho: "--red", escuro: "--dark", whatsapp: "--green"
+  };
+  Object.keys(mapa).forEach((chave) => {
+    if (cores && cores[chave]) document.documentElement.style.setProperty(mapa[chave], cores[chave]);
+  });
+}
+
+// Lista fixa de fontes que o painel pode oferecer
+const FONTES_DISPONIVEIS = {
+  "Oswald": "Oswald:wght@400;500;600;700",
+  "Inter": "Inter:wght@400;500;600;700",
+  "Montserrat": "Montserrat:wght@400;500;600;700",
+  "Poppins": "Poppins:wght@400;500;600;700",
+  "Roboto": "Roboto:wght@400;500;700",
+  "Playfair Display": "Playfair+Display:wght@400;600;700",
+  "Lora": "Lora:wght@400;500;600;700",
+  "Bebas Neue": "Bebas+Neue"
+};
+
+function carregarFonte(nome) {
+  if (!nome || !FONTES_DISPONIVEIS[nome]) return;
+  const id = "fonte-" + nome.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  if (document.getElementById(id)) return;
+  const link = document.createElement("link");
+  link.id = id;
+  link.rel = "stylesheet";
+  link.href = "https://fonts.googleapis.com/css2?family=" + FONTES_DISPONIVEIS[nome] + "&display=swap";
+  document.head.appendChild(link);
+}
+
+function aplicarFontes(fontes) {
+  if (!fontes) return;
+  if (fontes.titulo) {
+    carregarFonte(fontes.titulo);
+    document.documentElement.style.setProperty("--font-title", '"' + fontes.titulo + '", "Arial Narrow", "Segoe UI", sans-serif');
+  }
+  if (fontes.corpo) {
+    carregarFonte(fontes.corpo);
+    document.documentElement.style.setProperty("--font-body", '"' + fontes.corpo + '", "Segoe UI", system-ui, sans-serif');
+  }
+}
+
+async function resolverRestaurante() {
+  if (!clientePublico) return null;
+
+  const params = new URLSearchParams(window.location.search);
+  const slug = params.get("r");
+  let consulta = clientePublico
+    .from("restaurants")
+    .select("*")
+    .eq("ativo", true);
+
+  if (slug) consulta = consulta.eq("slug", slug.toLowerCase());
+
+  const resultado = await consulta.order("created_at", { ascending: true }).limit(1);
+  if (resultado.error) return null;
+  let restaurante = resultado.data && resultado.data.length ? resultado.data[0] : null;
+
+  // Modo pré-visualização: mostra o rascunho guardado neste navegador pelo painel
+  if (restaurante && params.get("previa") === "1") {
+    try {
+      const bruto = localStorage.getItem("narud_previa_" + restaurante.slug);
+      const previa = bruto ? JSON.parse(bruto) : null;
+      if (previa && typeof previa === "object") {
+        restaurante = Object.assign({}, restaurante, previa);
+        emPrevia = true;
+      }
+    } catch (e) {
+      // sem prévia guardada: segue com a versão publicada
+    }
+  }
+
+  return restaurante;
+}
+
+function mostrarAvisoPrevia() {
+  if (document.getElementById("avisoPrevia")) return;
+  const barra = document.createElement("div");
+  barra.id = "avisoPrevia";
+  barra.className = "aviso-previa";
+  barra.setAttribute("role", "status");
+
+  const texto = document.createElement("span");
+  texto.textContent = "👁️ Pré-visualização · alterações ainda não publicadas";
+
+  const sair = document.createElement("button");
+  sair.type = "button";
+  sair.textContent = "Sair da prévia";
+  sair.addEventListener("click", () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("previa");
+    window.location.href = url.toString();
+  });
+
+  barra.appendChild(texto);
+  barra.appendChild(sair);
+  document.body.appendChild(barra);
+}
+
+function aplicarIdentidade(rest) {
+  const textos = rest.textos || {};
+  const marca = rest.nome || "Narud Menu";
+
+  // Título e SEO (aba, busca e compartilhamento) com os dados deste restaurante
+  const tituloPagina = marca + " | Cardápio e contato";
+  const descricaoPagina = marca + ": cardápio, horários, localização e contato." +
+    (textos.boasVindas ? " " + textos.boasVindas : "");
+  document.title = tituloPagina;
+  definirMeta('meta[name="description"]', descricaoPagina);
+  definirMeta('meta[property="og:title"]', tituloPagina);
+  definirMeta('meta[property="og:site_name"]', marca);
+  definirMeta('meta[property="og:description"]', descricaoPagina);
+  definirMeta('meta[property="og:url"]', window.location.origin + window.location.pathname + "?r=" + encodeURIComponent(rest.slug || ""));
+  definirMeta('meta[name="twitter:title"]', tituloPagina);
+  definirMeta('meta[name="twitter:description"]', descricaoPagina);
+  const imagemCompartilhar = caminhoAbsoluto(rest.logo_url || rest.banner_url || "imagens/favicon-narud.svg");
+  definirMeta('meta[property="og:image"]', imagemCompartilhar);
+  definirMeta('meta[name="twitter:image"]', imagemCompartilhar);
+  if (rest.cores && rest.cores.escuro) definirMeta('meta[name="theme-color"]', rest.cores.escuro);
+
+  aplicarNomeMarca(document.getElementById("marcaCabecalho"), marca);
+  aplicarNomeMarca(document.getElementById("marcaRodape"), marca);
+
+  const logo = rest.logo_url || "";
+  ["logoCabecalho", "logoHero", "logoRodape"].forEach((id) => {
+    const img = document.getElementById(id);
+    if (!img) return;
+    if (logo) {
+      img.src = logo;
+      mostrarElemento(img);
+    } else {
+      esconderElemento(img);
+    }
+  });
+  if (rest.favicon_url || logo) {
+    let favicon = document.querySelector('link[rel="icon"]');
+    if (!favicon) {
+      favicon = document.createElement("link");
+      favicon.rel = "icon";
+      document.head.appendChild(favicon);
+    }
+    favicon.href = rest.favicon_url || logo;
+  }
+
+  // Textos principais
+  aplicarTextoOuEsconder("heroEyebrow", textos.eyebrow);
+  aplicarTexto("heroTitulo", textos.slogan);
+  aplicarTexto("heroSub", textos.boasVindas);
+  aplicarTexto("sobreTitulo", textos.sobreTitulo);
+  aplicarTexto("sobreTexto1", textos.sobreTexto1);
+  aplicarTexto("sobreTexto2", textos.sobreTexto2);
+
+  const blocoCitacao = document.getElementById("sobreCitacao");
+  if (blocoCitacao && textos.citacao) {
+    blocoCitacao.textContent = "“" + textos.citacao + "”";
+    if (textos.citacaoAutor) {
+      const autor = document.createElement("cite");
+      autor.textContent = textos.citacaoAutor;
+      blocoCitacao.appendChild(autor);
+    }
+  }
+
+  // Selos da capa
+  const selos = document.getElementById("heroSelos");
+  if (selos) {
+    const lista = Array.isArray(textos.selos) ? textos.selos : [];
+    selos.textContent = "";
+    lista.forEach((texto) => {
+      const item = document.createElement("li");
+      item.textContent = texto;
+      selos.appendChild(item);
+    });
+    if (lista.length) mostrarElemento(selos); else esconderElemento(selos);
+  }
+
+  // Cartões da história
+  const destaques = document.getElementById("sobreDestaques");
+  if (destaques) {
+    const lista = Array.isArray(textos.sobreDestaques) ? textos.sobreDestaques : [];
+    destaques.textContent = "";
+    lista.forEach((d) => {
+      const item = document.createElement("li");
+      item.className = "highlight-card";
+
+      const icone = document.createElement("span");
+      icone.className = "highlight-icon";
+      icone.setAttribute("aria-hidden", "true");
+      icone.textContent = d.icone || "★";
+
+      const caixa = document.createElement("div");
+      const titulo = document.createElement("h3");
+      titulo.textContent = d.titulo || "";
+      const texto = document.createElement("p");
+      texto.textContent = d.texto || "";
+      caixa.appendChild(titulo);
+      caixa.appendChild(texto);
+
+      item.appendChild(icone);
+      item.appendChild(caixa);
+      destaques.appendChild(item);
+    });
+    if (lista.length) mostrarElemento(destaques); else esconderElemento(destaques);
+  }
+
+  // Imagens da capa e do cardápio
+  const carrossel = document.getElementById("heroCarrossel");
+  if (carrossel) {
+    const imagens = Array.isArray(textos.imagensCapa)
+      ? textos.imagensCapa
+      : (rest.banner_url ? [rest.banner_url] : []);
+    carrossel.textContent = "";
+    imagens.forEach((caminho, indice) => {
+      const img = document.createElement("img");
+      img.src = caminho;
+      img.alt = "";
+      if (indice === 0) img.className = "ativa";
+      carrossel.appendChild(img);
+    });
+    if (imagens.length) mostrarElemento(carrossel); else esconderElemento(carrossel);
+    iniciarCarrossel();
+  }
+
+  const imagemCardapio = document.getElementById("cardapioImagem");
+  if (imagemCardapio) {
+    if (textos.imagemCardapio) {
+      imagemCardapio.src = textos.imagemCardapio;
+      mostrarElemento(imagemCardapio);
+    } else {
+      esconderElemento(imagemCardapio);
+    }
+  }
+
+  aplicarTexto("cardapioTitulo", textos.cardapioTitulo);
+  aplicarTexto("cardapioSubtitulo", textos.cardapioSubtitulo);
+
+  // Contato
+  aplicarTexto("enderecoPublico", rest.endereco);
+
+  const numeroWhats = (rest.whatsapp || "").replace(/\D/g, "");
+  const linkWhats = numeroWhats
+    ? "https://wa.me/" + numeroWhats + "?text=" + encodeURIComponent("Olá, gostaria de fazer uma reserva ou pedido no " + marca + ".")
+    : null;
+  ["navWhatsapp", "heroWhatsapp", "contatoWhatsapp", "whatsappFlutuante"].forEach((id) => {
+    const link = document.getElementById(id);
+    if (link && linkWhats) link.href = linkWhats;
+  });
+  aplicarTexto("navWhatsapp", textos.botaoWhatsapp);
+  aplicarTexto("heroWhatsapp", textos.botaoWhatsapp);
+  aplicarTexto("contatoWhatsapp", textos.botaoWhatsapp);
+
+  const mapa = document.getElementById("mapaBtn");
+  if (mapa && rest.mapa_url) mapa.href = rest.mapa_url;
+
+  const arroba = (rest.instagram || "").replace(/^@/, "").trim();
+  const instagramBtn = document.getElementById("instagramBtn");
+  if (instagramBtn) {
+    if (arroba) {
+      instagramBtn.href = "https://www.instagram.com/" + arroba;
+      mostrarElemento(instagramBtn);
+    } else {
+      esconderElemento(instagramBtn);
+    }
+  }
+  aplicarTextoOuEsconder("instagramNota", arroba ? "Instagram: @" + arroba : "");
+
+  const telefones = textos.telefones || rest.telefone;
+  aplicarTextoOuEsconder("telefonesNota", telefones ? "WhatsApp / Telefones: " + telefones : "");
+
+  // Horários
+  const listaHorarios = document.getElementById("horariosLista");
+  if (listaHorarios) {
+    const horarios = Array.isArray(textos.horarios) ? textos.horarios : [];
+    if (horarios.length) {
+      listaHorarios.textContent = "";
+      horarios.forEach((h) => {
+        const linha = document.createElement("div");
+        linha.className = "schedule-row" + (h.fechado ? " closed" : "");
+        const dia = document.createElement("dt");
+        dia.textContent = h.dia || "";
+        const hora = document.createElement("dd");
+        hora.textContent = h.hora || "";
+        linha.appendChild(dia);
+        linha.appendChild(hora);
+        listaHorarios.appendChild(linha);
+      });
+    } else if (rest.horarios) {
+      listaHorarios.textContent = "";
+      const linha = document.createElement("div");
+      linha.className = "schedule-row";
+      const dia = document.createElement("dt");
+      dia.textContent = "Funcionamento";
+      const hora = document.createElement("dd");
+      hora.textContent = rest.horarios;
+      linha.appendChild(dia);
+      linha.appendChild(hora);
+      listaHorarios.appendChild(linha);
+    }
+  }
+  aplicarTextoOuEsconder("avisoHorarios", textos.avisoHorarios);
+
+  // Rodapé
+  const rodapeCopyright = document.getElementById("rodapeCopyright");
+  if (rodapeCopyright) {
+    rodapeCopyright.textContent = "© " + new Date().getFullYear() + " " + marca + ". Todos os direitos reservados.";
+  }
+  aplicarTextoOuEsconder("rodapeNota", textos.rodape);
+
+  // Aparência
+  aplicarCores(rest.cores);
+  aplicarFontes(rest.fontes);
+  if (document.body) document.body.classList.toggle("tema-escuro", rest.tema === "escuro");
+  if (menuContainer) {
+    menuContainer.classList.remove("menu-layout-grade", "menu-layout-cartoes");
+    if (rest.layout_cardapio === "grade") menuContainer.classList.add("menu-layout-grade");
+    if (rest.layout_cardapio === "cartoes") menuContainer.classList.add("menu-layout-cartoes");
+  }
+
+  // Módulos desligados
+  const modulos = rest.modulos || {};
+  if (modulos.cardapio === false) esconderElemento(document.getElementById("cardapio"));
+}
+
+async function carregarPaginaDoBanco() {
+  if (!clientePublico) return;
+
+  try {
+    const restaurante = await resolverRestaurante();
+    if (!restaurante) {
+      if (menuContainer) {
+        menuContainer.textContent = "";
+        const aviso = document.createElement("p");
+        aviso.className = "menu-note";
+        aviso.textContent = "Restaurante não encontrado. Confira o endereço da página.";
+        menuContainer.appendChild(aviso);
+      }
+      if (filtersContainer) filtersContainer.textContent = "";
+      return;
+    }
+
+    aplicarIdentidade(restaurante);
+    if (emPrevia) mostrarAvisoPrevia();
+
+    const categorias = await clientePublico
+      .from("categories")
+      .select("id, nome, ordem")
+      .eq("restaurant_id", restaurante.id)
+      .eq("ativo", true)
+      .order("ordem", { ascending: true });
+
+    const produtos = await clientePublico
+      .from("products")
+      .select("id, nome, descricao, preco, categoria_id, ordem, imagem_url")
+      .eq("restaurant_id", restaurante.id)
+      .eq("disponivel", true)
+      .order("ordem", { ascending: true });
+
+    if (categorias.error || produtos.error) return;
+
+    const doBanco = (categorias.data || [])
+      .map((cat) => ({
+        grupo: "banco",
+        grupoNome: cat.nome,
+        categoria: cat.nome,
+        itens: (produtos.data || [])
+          .filter((p) => p.categoria_id === cat.id)
+          .map((p) => ({ nome: p.nome, desc: p.descricao || "", preco: p.preco, img: p.imagem_url || "" }))
+      }))
+      .filter((cat) => cat.itens.length);
+
+    window.CARDAPIO = doBanco;
+    criarGuias();
+    renderizarCardapio("todos");
+  } catch (erro) {
+    // mantém o cardápio do arquivo local
+  }
+}
+
+carregarPaginaDoBanco();
+
+// ---------- 3) Ano atual no rodapé ----------
+const spanAno = document.getElementById("ano");
+if (spanAno) spanAno.textContent = String(new Date().getFullYear());
+
+// ---------- 4) Sombra no cabeçalho ao rolar ----------
+const header = document.querySelector(".site-header");
+if (header) {
+  window.addEventListener(
+    "scroll",
+    () => header.classList.toggle("scrolled", window.scrollY > 10),
+    { passive: true }
+  );
+}

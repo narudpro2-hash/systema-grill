@@ -1,0 +1,10 @@
+# Dependências (se um dia usar npm)
+node_modules/
+
+# Arquivos locais do Windows/macOS
+Thumbs.db
+.DS_Store
+
+# Ambiente (nunca publique chaves secretas)
+.env
+.env.*
