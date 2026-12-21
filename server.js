@@ -4,6 +4,7 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const { coletarMetricas } = require("./metricas.js");
 
 const PORTA = 8000;
 const RAIZ = __dirname;
@@ -26,6 +27,21 @@ const TIPOS = {
 
 const servidor = http.createServer((req, res) => {
   let urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+
+  // API de métricas (JSON) para o DN Console
+  if (urlPath === "/api/metrics") {
+    coletarMetricas()
+      .then((metricas) => {
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+        res.end(JSON.stringify(metricas));
+      })
+      .catch(() => {
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ online: false }));
+      });
+    return;
+  }
+
   if (urlPath === "/") urlPath = "/index.html";
 
   const caminhoArquivo = path.join(RAIZ, urlPath);

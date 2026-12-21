@@ -1402,6 +1402,7 @@
                   <option value="entregue">Entregue</option>
                   <option value="cancelado">Cancelado</option>
                 </select>
+                <button class="btn-ghost" id="somPedidosBtn" type="button">🔔 Som ligado</button>
                 <button class="btn-ghost" id="recarregarPedidosBtn" type="button">↻ Atualizar</button>
               </div>
             </div>
@@ -3330,6 +3331,43 @@
     var pedidosCards = document.getElementById("pedidosCards");
     var filtroStatusPedido = document.getElementById("filtroStatusPedido");
     var recarregarPedidosBtn = document.getElementById("recarregarPedidosBtn");
+    var somPedidosBtn = document.getElementById("somPedidosBtn");
+    var somPedidosAtivo = localStorage.getItem("narud_som_pedidos") !== "0";
+    var ultimaContagemNovos = null;
+
+    function atualizarRotuloSom() {
+      if (somPedidosBtn) somPedidosBtn.textContent = somPedidosAtivo ? "🔔 Som ligado" : "🔕 Som desligado";
+    }
+
+    function tocarAlertaPedido() {
+      if (!somPedidosAtivo) return;
+      try {
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        var contexto = new AudioCtx();
+        var oscilador = contexto.createOscillator();
+        var volume = contexto.createGain();
+        oscilador.type = "sine";
+        oscilador.frequency.value = 880;
+        volume.gain.value = 0.08;
+        oscilador.connect(volume);
+        volume.connect(contexto.destination);
+        oscilador.start();
+        oscilador.stop(contexto.currentTime + 0.25);
+      } catch (e) {
+        // navegador sem áudio: segue sem o alerta
+      }
+    }
+
+    if (somPedidosBtn) {
+      atualizarRotuloSom();
+      somPedidosBtn.addEventListener("click", function () {
+        somPedidosAtivo = !somPedidosAtivo;
+        localStorage.setItem("narud_som_pedidos", somPedidosAtivo ? "1" : "0");
+        atualizarRotuloSom();
+        if (somPedidosAtivo) tocarAlertaPedido();
+      });
+    }
     var recarregarCozinhaBtn = document.getElementById("recarregarCozinhaBtn");
 
     var STATUS_PEDIDO = {
@@ -3544,6 +3582,13 @@
       });
 
       areaStatus.textContent = pedidos.length + " pedido(s).";
+
+      if (!ehCozinha) {
+        // Alerta sonoro quando chega pedido novo (na atualização automática)
+        var novos = pedidos.filter(function (p) { return p.status === "novo"; }).length;
+        if (ultimaContagemNovos !== null && novos > ultimaContagemNovos) tocarAlertaPedido();
+        ultimaContagemNovos = novos;
+      }
 
       if (!ehCozinha && pedidosCards) {
         var contagem = { novo: 0, em_preparo: 0, pronto: 0 };
