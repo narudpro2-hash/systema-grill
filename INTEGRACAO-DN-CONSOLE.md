@@ -1,11 +1,11 @@
-# Integração · Narud Menu ↔ DN Console
+# Integração · Menu Narud ↔ DN Console
 
 Documento para quem for integrar este produto ao **DN Console** (a plataforma-mãe da DN System).
 Atualizado em 20/12/2026.
 
 ## 1. O que é este produto
 
-**Narud Menu** é o cardápio digital e sistema de operação para restaurantes da DN System.
+**Menu Narud** é o cardápio digital e sistema de operação para restaurantes da DN System.
 É **um único produto**: o **site público** do restaurante + o **painel administrativo** da equipe
 do restaurante, fornecidos juntos ao cliente. Quem **administra os clientes** (contratar, ativar,
 suspender, configurar, dar suporte) é o **DN Console**, a plataforma-mãe da DN System.
@@ -67,7 +67,7 @@ A chave **publicável** fica em `supabase-config.js` (é pública de propósito;
 
 ## 4. Como um cliente novo é criado (o que o DN Console precisa fazer)
 
-Hoje é pelo painel master (Narud Menu → Clientes (master) → ➕ Novo cliente). O DN Console pode:
+Hoje é pelo painel master (Menu Narud → Clientes (master) → ➕ Novo cliente). O DN Console pode:
 
 1. Criar a linha em `restaurants` (slug único, nome, `ativo = true`, plano, módulos, textos/cores iniciais).
 2. Criar categorias iniciais em `categories` (com `restaurant_id`).
@@ -76,8 +76,8 @@ Hoje é pelo painel master (Narud Menu → Clientes (master) → ➕ Novo client
 
 ## 5. Pontos de atenção para a integração
 
-- **Equipe DN System** (colaboradores, papéis master) fica no **DN Console**, não aqui. O Narud Menu só tem a área master provisória para operar o piloto.
-- **Marca:** o site público destaca a marca do restaurante; "Narud Menu · DN System" aparece discreto no rodapé.
+- **Equipe DN System** (colaboradores, papéis master) fica no **DN Console**, não aqui. O Menu Narud só tem a área master provisória para operar o piloto.
+- **Marca:** o site público destaca a marca do restaurante; "Menu Narud · DN System" aparece discreto no rodapé.
 - **Rascunho:** `restaurants.rascunho` é lido pelo público (limitação atual); não guarde nada sensível nele.
 - **Servidor local:** `node server.js` serve a pasta na porta 8000 (só para desenvolvimento/teste).
 - **Testes:** a skill `auditoria-projeto` (global) tem os scripts de teste automatizado usados neste projeto.

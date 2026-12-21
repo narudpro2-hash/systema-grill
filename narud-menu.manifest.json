@@ -1,5 +1,5 @@
 {
-  "produto": "Narud Menu",
+  "produto": "Menu Narud",
   "empresa": "DN System",
   "tipo": "cardapio digital e operacao de restaurantes (multi-cliente)",
   "versao": "2026.12.20",
@@ -18,6 +18,10 @@
     "painel": "admin.html",
     "secao_do_painel": "admin.html#<secao>"
   },
+  "api": {
+    "metrics": "/api/metrics"
+  },
+  "porta_dev": 8000,
   "secoes_do_painel": ["dashboard", "pedidos", "cozinha", "garcons", "mesas", "produtos", "promocoes", "avaliacoes", "reservas", "clientes", "personalizacao", "qrcodes", "seguranca", "master"],
   "areas": {
     "master": "super_admin (DN System) - provisoria ate o DN Console assumir",

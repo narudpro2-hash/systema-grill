@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Painel Administrativo | Narud Menu</title>
+  <title>Painel Administrativo | Menu Narud</title>
   <link rel="icon" type="image/svg+xml" href="imagens/favicon-narud.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -938,7 +938,7 @@
   <!-- ============ Tela de login demonstrativa ============ -->
   <div class="login-wrap" id="loginScreen">
     <div class="login-card">
-      <div class="login-logo">Narud<span class="gold"> Menu</span></div>
+      <div class="login-logo">Menu<span class="gold"> Narud</span></div>
       <h1>Painel Administrativo</h1>
       <p class="subtitle">Área restrita à equipe do restaurante.</p>
 
@@ -980,14 +980,14 @@
         (ex.: <strong>admin@systemagrill.com</strong>) e uma senha com 4+ caracteres.
         Quando o Supabase for conectado, este aviso some e o login vira real.
       </p>
-      <p class="assinatura">Narud Menu · Um produto DN System</p>
+      <p class="assinatura">Menu Narud · Um produto DN System</p>
     </div>
   </div>
 
   <!-- ============ Painel (aparece após o login) ============ -->
   <div id="adminApp" class="hidden">
     <header class="topbar">
-      <button class="logo-text logo-btn" id="marcaTopo" type="button" title="Ir para o início">Narud<span class="gold">Menu</span></button>
+      <button class="logo-text logo-btn" id="marcaTopo" type="button" title="Ir para o início">Menu<span class="gold">Narud</span></button>
       <span class="badge-proto" id="badgeModo">Protótipo</span>
       <span class="area-chip hidden" id="areaChip"></span>
       <div class="tema-rapido" title="Alternar tema claro/escuro">
@@ -1975,9 +1975,9 @@
     var marcaTopo = document.getElementById("marcaTopo");
 
     function aplicarMarcaRestaurante(info) {
-      var nome = info && info.nome ? info.nome : "Narud Menu";
+      var nome = info && info.nome ? info.nome : "Menu Narud";
       if (marcaTopo) marcaTopo.textContent = nome;
-      document.title = "Painel · " + nome + " | Narud Menu";
+      document.title = "Painel · " + nome + " | Menu Narud";
     }
 
     // Clicar no nome volta para o início (dashboard)
@@ -2113,7 +2113,7 @@
       logo.src = new URL("imagens/favicon-narud.svg", window.location.href).href;
       logo.alt = "";
       var nomeMarca = doc.createElement("strong");
-      nomeMarca.textContent = "NARUD MENU";
+      nomeMarca.textContent = "MENU NARUD";
       marca.appendChild(logo);
       marca.appendChild(nomeMarca);
       placa.appendChild(marca);
@@ -2141,7 +2141,7 @@
       placa.appendChild(dica);
 
       var rodape = doc.createElement("small");
-      rodape.textContent = "Tecnologia Narud Menu · DN System";
+      rodape.textContent = "Tecnologia Menu Narud · DN System";
       placa.appendChild(rodape);
 
       return placa;
@@ -3407,7 +3407,7 @@
 
       var marca = doc.createElement("p");
       var nomeCasa = marcaTopo ? marcaTopo.textContent.trim() : "Restaurante";
-      marca.textContent = /narud/i.test(nomeCasa) ? nomeCasa + " · DN System" : nomeCasa + " · Narud Menu";
+      marca.textContent = /narud/i.test(nomeCasa) ? nomeCasa + " · DN System" : nomeCasa + " · Menu Narud";
       doc.body.appendChild(marca);
 
       janela.focus();
@@ -5408,7 +5408,7 @@
         cardapioSubtitulo: "Escolha uma categoria e confira.",
         horariosTitulo: "Horários e localização",
         botaoWhatsapp: "Falar no WhatsApp",
-        rodape: "Um produto Narud Menu · DN System",
+        rodape: "Um produto Menu Narud · DN System",
         selos: [],
         horarios: [],
         telefones: ""

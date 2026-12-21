@@ -470,7 +470,7 @@ function mostrarAvisoPrevia() {
 
 function aplicarIdentidade(rest) {
   const textos = rest.textos || {};
-  const marca = rest.nome || "Narud Menu";
+  const marca = rest.nome || "Menu Narud";
 
   // Título e SEO (aba, busca e compartilhamento) com os dados deste restaurante
   const tituloPagina = marca + " | Cardápio e contato";
