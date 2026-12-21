@@ -1572,6 +1572,10 @@
               <label class="field field-wide">Texto do rodapé
                 <input id="perRodape" type="text" />
               </label>
+              <label class="field field-wide">Som do alerta de pedidos <small>(opcional · MP3, OGG ou WAV · máx. 3 MB)</small>
+                <input id="perSomAlerta" type="file" accept="audio/*" />
+              </label>
+              <p class="muted field-wide" id="perSomAlertaAtual" style="margin:0"></p>
             </div>
           </div>
 
@@ -3334,28 +3338,59 @@
     var somPedidosBtn = document.getElementById("somPedidosBtn");
     var somPedidosAtivo = localStorage.getItem("narud_som_pedidos") !== "0";
     var ultimaContagemNovos = null;
+    var somAlertaUrl;
 
     function atualizarRotuloSom() {
       if (somPedidosBtn) somPedidosBtn.textContent = somPedidosAtivo ? "🔔 Som ligado" : "🔕 Som desligado";
     }
 
+    // Sino de mesa de restaurante (sintetizado: fundamental + harmônicos com queda)
+    function tocarSino() {
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      var contexto = new AudioCtx();
+      var agora = contexto.currentTime;
+      var harmonias = [
+        { frequencia: 880, volume: 0.14 },
+        { frequencia: 1320, volume: 0.08 },
+        { frequencia: 1760, volume: 0.05 },
+        { frequencia: 2640, volume: 0.025 }
+      ];
+      harmonias.forEach(function (harmonia) {
+        var oscilador = contexto.createOscillator();
+        var ganho = contexto.createGain();
+        oscilador.type = "sine";
+        oscilador.frequency.value = harmonia.frequencia;
+        ganho.gain.setValueAtTime(harmonia.volume, agora);
+        ganho.gain.exponentialRampToValueAtTime(0.0001, agora + 1.3);
+        oscilador.connect(ganho);
+        ganho.connect(contexto.destination);
+        oscilador.start(agora);
+        oscilador.stop(agora + 1.4);
+      });
+    }
+
     function tocarAlertaPedido() {
       if (!somPedidosAtivo) return;
       try {
-        var AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        var contexto = new AudioCtx();
-        var oscilador = contexto.createOscillator();
-        var volume = contexto.createGain();
-        oscilador.type = "sine";
-        oscilador.frequency.value = 880;
-        volume.gain.value = 0.08;
-        oscilador.connect(volume);
-        volume.connect(contexto.destination);
-        oscilador.start();
-        oscilador.stop(contexto.currentTime + 0.25);
+        if (somAlertaUrl) {
+          var audio = new Audio(somAlertaUrl);
+          var tentativa = audio.play();
+          if (tentativa && tentativa.catch) tentativa.catch(function () { tocarSino(); });
+          return;
+        }
       } catch (e) {
-        // navegador sem áudio: segue sem o alerta
+        // segue para o sino sintetizado
+      }
+      try { tocarSino(); } catch (e) { /* navegador sem áudio */ }
+    }
+
+    async function carregarSomAlerta() {
+      if (somAlertaUrl !== undefined || !supabaseClient || !restauranteAtualId) return;
+      somAlertaUrl = null;
+      var consulta = await supabaseClient.from("restaurants").select("textos").eq("id", restauranteAtualId).single();
+      if (consulta.data && consulta.data.textos && consulta.data.textos.somAlertaUrl) {
+        somAlertaUrl = consulta.data.textos.somAlertaUrl;
       }
     }
 
@@ -3466,6 +3501,7 @@
         return;
       }
       if (!ehCozinha) await garantirSlugDoRestaurante();
+      await carregarSomAlerta();
 
       areaStatus.textContent = "Carregando pedidos...";
       var consulta = supabaseClient
@@ -4596,6 +4632,13 @@
 
       var selos = Array.isArray(textos.selos) ? textos.selos : [];
       definirCampo("perSelos", selos.join("\n"));
+
+      var somAtual = document.getElementById("perSomAlertaAtual");
+      if (somAtual) {
+        somAtual.textContent = textos.somAlertaUrl
+          ? "Som personalizado já configurado. Envie outro arquivo para trocar."
+          : "Sem som personalizado: o alerta usa o sino padrão.";
+      }
     }
 
     async function carregarPersonalizacao() {
@@ -4633,6 +4676,30 @@
       carregarHistorico();
     }
 
+    async function enviarArquivoConfig(campoId, prefixo) {
+      var campo = document.getElementById(campoId);
+      if (!campo || !campo.files || !campo.files.length) return null;
+
+      var arquivo = campo.files[0];
+      if (arquivo.type.indexOf("audio/") !== 0) {
+        perStatus.textContent = "Escolha um arquivo de áudio (MP3, OGG, WAV...).";
+        return undefined;
+      }
+      if (arquivo.size > 3 * 1024 * 1024) {
+        perStatus.textContent = "O som deve ter no máximo 3 MB.";
+        return undefined;
+      }
+
+      var nomeLimpo = arquivo.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
+      var caminho = restauranteAtualId + "/" + prefixo + "-" + Date.now() + "-" + nomeLimpo;
+      var envio = await supabaseClient.storage.from("fotos").upload(caminho, arquivo, { contentType: arquivo.type });
+      if (envio.error) {
+        perStatus.textContent = "Erro ao enviar o som: " + envio.error.message;
+        return undefined;
+      }
+      return supabaseClient.storage.from("fotos").getPublicUrl(caminho).data.publicUrl;
+    }
+
     async function enviarImagemConfig(campoId, prefixo) {
       var campo = document.getElementById(campoId);
       if (!campo || !campo.files || !campo.files.length) return null;
@@ -4665,6 +4732,8 @@
       if (favicon === undefined) return null;
       var banner = await enviarImagemConfig("perBanner", "capa");
       if (banner === undefined) return null;
+      var somAlerta = await enviarArquivoConfig("perSomAlerta", "som");
+      if (somAlerta === undefined) return null;
 
       var baseTextos = (rascunhoAtual && rascunhoAtual.textos) || restauranteAtual.textos || {};
       var baseCores = (rascunhoAtual && rascunhoAtual.cores) || restauranteAtual.cores || {};
@@ -4683,6 +4752,7 @@
       textos.avisoHorarios = valorDoCampo("perAvisoHorarios");
       textos.rodape = valorDoCampo("perRodape");
       textos.selos = linhasDoCampo("perSelos");
+      if (somAlerta) textos.somAlertaUrl = somAlerta;
       textos.horarios = linhasDoCampo("perHorarios").map(function (linha) {
         var partes = linha.split("|");
         var dia = (partes[0] || "").trim();
@@ -4783,11 +4853,16 @@
       try { if (restauranteAtualSlug) localStorage.removeItem("narud_previa_" + restauranteAtualSlug); } catch (e) { /* sem armazenamento */ }
 
       var historico = await registrarVersaoNoHistorico(configNova, "Publicação pelo painel");
-      var mensagem = "Publicado no site ✅";
-      if (historico.semTabela) mensagem += " (histórico desativado: rode o SQL supabase/etapa-e3-publicacao.sql no Supabase)";
+      var mensagem = "Publicado no site ✅";      if (historico.semTabela) mensagem += " (histórico desativado: rode o SQL supabase/etapa-e3-publicacao.sql no Supabase)";
       else if (historico.erro) mensagem += " (histórico não registrado: " + historico.erro + ")";
       perStatus.textContent = mensagem;
       registrarAuditoria("pagina.publicou", { restaurante: restauranteAtualSlug, nome: dados.nome });
+      var somAtualTexto = document.getElementById("perSomAlertaAtual");
+      if (somAtualTexto && dados.textos && dados.textos.somAlertaUrl) {
+        somAtualTexto.textContent = "Som personalizado já configurado. Envie outro arquivo para trocar.";
+      }
+      var campoArquivoSom = document.getElementById("perSomAlerta");
+      if (campoArquivoSom) campoArquivoSom.value = "";
       carregarHistorico();
     }
 
